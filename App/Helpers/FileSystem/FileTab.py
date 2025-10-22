@@ -1,13 +1,12 @@
-from PyQt5.QtWidgets import QTabBar, QPlainTextEdit, QStackedWidget
+from PyQt5.QtWidgets import QTabBar, QPlainTextEdit
 from PyQt5.QtGui import QTextCursor
 from PyQt5 import QtWidgets
 from PyQt5.QtCore import Qt, QProcess, QDir, QSysInfo, QEvent, pyqtSignal
-from Styles import style
 import os
-from editor import Editor
-from editor import TextEditor  
 import uuid
-from main import connect_to_action
+from Utils.Styles.Utils import FILE_TAB_STYLE
+from App.Widgets.editor import TextEditor  
+
 
 class File_Tab_Bar(QTabBar):
     tabClicked = pyqtSignal(int)
@@ -19,7 +18,7 @@ class File_Tab_Bar(QTabBar):
         self.setTabsClosable(False)  # Dezactivez butonul de close nativ
         self.setMovable(True)
         self.setFixedHeight(48)
-        self.setStyleSheet(style.FILE_TAB_STYLE)
+        self.setStyleSheet(FILE_TAB_STYLE)
         self.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
         self.setLayoutDirection(Qt.LeftToRight)
 

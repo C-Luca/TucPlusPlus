@@ -3,7 +3,7 @@
 def test_keyword_and_datatype_highlighting():
     from Highlighter.highlighter import cPlusPlusHighlighter, Styles
     from PyQt5.QtGui import QTextDocument
-    from editor import Editor
+    from App.Widgets.editor import Editor
     from PyQt5.QtWidgets import QApplication
     print()
     if not QApplication.instance():
@@ -85,7 +85,7 @@ def test_keyword_and_datatype_highlighting():
 def test_highlight_string_and_comment():
     from Highlighter.highlighter import cPlusPlusHighlighter, Styles
     from PyQt5.QtGui import QTextDocument
-    from editor import Editor
+    from App.Widgets.editor import Editor
 
     print()
     from PyQt5.QtWidgets import QApplication

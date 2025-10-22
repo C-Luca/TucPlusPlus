@@ -1,23 +1,18 @@
 ﻿from PyQt5 import QtCore, QtGui, QtWidgets
-from PyQt5.QtCore import Qt, QProcess
-from PyQt5.QtGui import QTextCursor
-from PyQt5.QtWidgets import QSplitter, QDialog, QVBoxLayout, QLabel, QLineEdit, QHBoxLayout, QPushButton, QSizePolicy, QFileDialog
-from FileSystem.folder_open import initialize_sidebar_and_splitter, open_folder
-from FileSystem.file_methods import save_as_file
-from Styles import style
-import os, subprocess
-from PyQt5.QtCore import QTimer
-from Code_Runner import Code_Runner, Input, Output
-from PyQt5 import QtGui, QtWidgets, QtSvg 
-from dialogs import FindDialog,ReplaceDialog
-import File_Tab, editor
-import ai_model
-from settings_dialog import SettingsDialog
-from custom_title_bar import CustomTitleBar
+from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QSplitter, QDialog, QVBoxLayout, QLabel, QLineEdit, QHBoxLayout, QPushButton, QSizePolicy, QFileDialog, QMessageBox
+from App.Helpers.CodeRunner import Code_Runner
+from PyQt5 import QtGui, QtWidgets 
+from App.Widgets.SettingsDialog import SettingsDialog
+from App.Widgets.CustomTitleBar import CustomTitleBar
+import os
 
-
-
-
+from App.Helpers.FileSystem.folder_open import initialize_sidebar_and_splitter, open_folder
+import App.Helpers.FileSystem.FileTab as FileTab, App.Widgets.editor as editor
+from App.Widgets.AiChatWidget import ChatWidget
+import App.Helpers.FileSystem.file_methods as fm
+from App.Widgets.FindReplaceDialog import FindDialog
+from App.Widgets.FindReplaceDialog import ReplaceDialog
 
 class Ui_MainWindow(QtCore.QObject):
     # Add these styles at the top of your class
@@ -660,7 +655,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.code_runner = Code_Runner(self)  
         self.plainTextEdit = editor.Editor()
 
-        self.file_tab_bar = File_Tab.File_Tab_Bar(ui = self)  # Use the custom tab bar class
+        self.file_tab_bar = FileTab.File_Tab_Bar(ui = self)  # Use the custom tab bar class
 
         self.add_algorithms_menu(MainWindow)  # Call the method to add algorithms menu
         self.connect_buttons()  # Call the method to connect buttons
@@ -876,10 +871,10 @@ class Ui_MainWindow(QtCore.QObject):
         self.splitter.setSizes([250, 950])
         self.gridLayout.addWidget(self.splitter, 6, 0, 1, 2)
 
-        self.terminal = File_Tab.Terminal( ui = self)  # Use the custom terminal class
+        self.terminal = FileTab.Terminal( ui = self)  # Use the custom terminal class
         self.terminal.installEventFilter(self)  # Install event filter for terminal input handling
 
-        self.chat_widget = ai_model.ChatWidget(self)  # Initialize the AI chat widget
+        self.chat_widget = ChatWidget(self)  # Initialize the AI chat widget
 
         self.tab_widget = QtWidgets.QTabWidget()
         self.tab_widget.setObjectName("tab_widget")
@@ -987,8 +982,6 @@ class Ui_MainWindow(QtCore.QObject):
             self.sidebar_container.show()
    
     def handle_new_file(self):
-        from PyQt5.QtWidgets import QFileDialog, QMessageBox
-        import os
         # Deschide dialogul Save As
         options = QFileDialog.Options()
         file_path, _ = QFileDialog.getSaveFileName(
@@ -1052,7 +1045,6 @@ class Ui_MainWindow(QtCore.QObject):
 
     def handle_save_file(self):
         """Handle the Save File action."""
-        import FileSystem.file_methods as fm
 
         current_index = self.file_tab_bar.currentIndex()
         # file_state = self.file_tab_bar.file_states[current_index]
@@ -1075,7 +1067,6 @@ class Ui_MainWindow(QtCore.QObject):
 
     def handle_save_file_as(self):
         """Handle the Save File As action."""
-        import FileSystem.file_methods as fm
 
         current_index = self.file_tab_bar.currentIndex()
         # file_state = self.file_tab_bar.file_states[current_index]
@@ -1170,8 +1161,6 @@ class Ui_MainWindow(QtCore.QObject):
         self.update_root_folder_label()
 
     def create_new_file_in_root(self):
-        from PyQt5.QtWidgets import QMessageBox
-        import os
         root_path = self.file_model.rootPath()
         if not root_path:
             QMessageBox.warning(self.centralwidget, "No Folder", "No folder is currently open.")
@@ -1192,8 +1181,6 @@ class Ui_MainWindow(QtCore.QObject):
                     QMessageBox.critical(self.centralwidget, "Error", f"Could not create file: {e}")
 
     def create_new_folder_in_root(self):
-        from PyQt5.QtWidgets import QMessageBox
-        import os
         root_path = self.file_model.rootPath()
         if not root_path:
             QMessageBox.warning(self.centralwidget, "No Folder", "No folder is currently open.")
@@ -1213,13 +1200,11 @@ class Ui_MainWindow(QtCore.QObject):
                     QMessageBox.critical(self.centralwidget, "Error", f"Could not create folder: {e}")
 
     def handle_open_file(self):
-        import FileSystem.file_methods as fm
         file_path, content = fm.open_file(self)
         if file_path:
             self.handle_open_file_path(file_path)
 
     def update_root_folder_label(self):
-        import os
         root_path = self.file_model.rootPath()
         if root_path:
             folder_name = os.path.basename(os.path.normpath(root_path))
@@ -1228,13 +1213,11 @@ class Ui_MainWindow(QtCore.QObject):
             self.root_folder_label.setText("")
 
     def show_find_dialog(self):
-        from dialogs import FindDialog
         dialog = FindDialog(self.centralwidget)
         dialog.findNext.connect(self.find_text)
         dialog.exec_()
         
     def show_replace_dialog(self):
-        from dialogs import ReplaceDialog
         dialog = ReplaceDialog(self.centralwidget)
         dialog.findNext.connect(self.find_text)
         dialog.replace.connect(self.replace_text)
@@ -1423,7 +1406,6 @@ class fileHandler():
             # create_tab()
             # link_tab_to_text_edit()
             # switch_text_edit()
-        import FileSystem.file_methods as fm
         new_file_name = fm.new_file(self.ui.plainTextEdit.text_edit)
         if new_file_name:
             self.ui.file_tab_bar.add_new_tab(new_file_name, new_file_name)
@@ -1434,13 +1416,6 @@ class fileHandler():
         self.ui.tree_view.setHeaderHidden(True)
         # Măresc fontul pentru item-urile din QTreeView
         self.ui.tree_view.setStyleSheet("QTreeView { background: #23272b; color: #e0e0e0; border: none; font-size: 17px; } QTreeView::item:selected { background: #31363b; color: #78A083; }")
-
-
-
-
-
-
-
 
 class ButtonBuilder():
     def __init__(self, name = None):

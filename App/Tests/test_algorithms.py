@@ -1,5 +1,5 @@
 def test_algorithms_dict_structure():
-    from algorithms import INSERTION_SORT, QUICK_SORT, MERGE_SORT, BINARY_SEARCH, LINEAR_SEARCH, LINKED_LIST, STACK, QUEUE, DIJKSTRA, FLOYD_WARSHALL, KNAPSACK, PRIME_CHECK, GCD
+    from Utils.Constants.algorithms import INSERTION_SORT, QUICK_SORT, MERGE_SORT, BINARY_SEARCH, LINEAR_SEARCH, LINKED_LIST, STACK, QUEUE, DIJKSTRA, FLOYD_WARSHALL, KNAPSACK, PRIME_CHECK, GCD
 
     assert "template <typename T>" in INSERTION_SORT
     assert "template <typename T>" in QUICK_SORT
@@ -19,7 +19,7 @@ def test_algorithms_dict_structure():
 import re
 
 def test_all_algorithms_are_templates():
-    import algorithms
+    import Utils.Constants.algorithms as algorithms
     template_pattern = re.compile(r"template\s*<\s*typename\s+T\s*>")
     # List all algorithm variables you want to check
     algo_vars = [

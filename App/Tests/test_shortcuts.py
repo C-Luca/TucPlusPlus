@@ -1,11 +1,11 @@
 def test_add_and_update_shortcut(tmp_path, qtbot):
 
-    from shortcuts import ShortcutManager
+    from App.Helpers.ShortcutConfig import ShortcutManager
     from PyQt5.QtWidgets import QMainWindow
 
     # Use a temp file for shortcuts
     shortcuts_file = tmp_path / "user_shortcuts.json"
-    import shortcuts as sh
+    import App.Helpers.ShortcutConfig as sh
     sh.SHORTCUTS_FILE = str(shortcuts_file)
 
     print("\n   ----Created temporary shortcut file----")
@@ -46,11 +46,11 @@ def test_add_and_update_shortcut(tmp_path, qtbot):
 
 
 def test_save_and_load_shortcuts(tmp_path, qtbot):
-    from shortcuts import ShortcutManager
+    from App.Helpers.ShortcutConfig import ShortcutManager
     from PyQt5.QtWidgets import QMainWindow
 
     shortcuts_file = tmp_path / "user_shortcuts.json"
-    import shortcuts as shortcuts_mod
+    import App.Helpers.ShortcutConfig as shortcuts_mod
     shortcuts_mod.SHORTCUTS_FILE = str(shortcuts_file)
     print("\n   ----Created temporary shortcut file----")
 
@@ -82,11 +82,11 @@ def test_save_and_load_shortcuts(tmp_path, qtbot):
     print("   ----Test shortcut loaded successfully----")
 
 def test_reset_shortcut(tmp_path, qtbot):
-    from shortcuts import ShortcutManager
+    from App.Helpers.ShortcutConfig import ShortcutManager
     from PyQt5.QtWidgets import QMainWindow
 
     shortcuts_file = tmp_path / "user_shortcuts.json"
-    import shortcuts as shortcuts_mod
+    import App.Helpers.ShortcutConfig as shortcuts_mod
     shortcuts_mod.SHORTCUTS_FILE = str(shortcuts_file)
     print("\n   ----Created temporary shortcut file----")
 
@@ -113,7 +113,7 @@ def test_reset_shortcut(tmp_path, qtbot):
     print("   ----Shortcut resetted succesfully----")
 
 def test_clear_shortcuts(qtbot):
-    from shortcuts import ShortcutManager
+    from App.Helpers.ShortcutConfig import ShortcutManager
     from PyQt5.QtWidgets import QMainWindow
 
     from PyQt5.QtWidgets import QApplication
