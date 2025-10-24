@@ -9,6 +9,9 @@ from Styles import style
 from Functions.toggle_terminal import toggle_terminal
 import dialogs
 
+# test
+# test 2
+
 def insert_algorithm(ui, algorithm_code):   
     """Insert algorithm code at the current cursor position in the editor"""
     editor = ui.plainTextEdit.text_edit 
