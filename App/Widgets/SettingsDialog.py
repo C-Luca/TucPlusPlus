@@ -1,15 +1,8 @@
 from PyQt5.QtWidgets import QDialog, QVBoxLayout, QLabel, QSpinBox, QPushButton, QColorDialog, QHBoxLayout
 from PyQt5.QtWidgets import QComboBox
 from PyQt5.QtWidgets import QFontComboBox
-from themes import THEMES
-from Styles.style import SETTINGS_STYLE, FONT_DROPDOWN_STYLE
+from Utils.Styles.Utils import SETTINGS_STYLE, FONT_DROPDOWN_STYLE
 from Highlighter.theme import HighlighterThemeFactory
-
-# class SettingsDialog(QDialog):
-#     def __init__(self, parent=None, editor=None):
-#         super().__init__(parent)
-
-#         # self.setStyleSheet(SETTINGS_DIALOG_STYLE)
 
 class SettingsDialog(QDialog):
     def __init__(self, parent=None, editor=None):

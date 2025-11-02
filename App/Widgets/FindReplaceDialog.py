@@ -1,7 +1,6 @@
 from PyQt5.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, 
                              QPushButton, QCheckBox)
-from PyQt5.QtCore import Qt, pyqtSignal
-from Styles import style
+from PyQt5.QtCore import  pyqtSignal
 
 class FindDialog(QDialog):
     findNext = pyqtSignal(str, bool, bool)  # search text, whole words, case sensitive

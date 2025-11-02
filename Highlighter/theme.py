@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from PyQt5.QtGui import QColor
-from .highlighter import Styles
-from .color import Colors
+from Highlighter.highlighter import Styles
+from Highlighter.color import Colors
 
 class HighlighterTheme(ABC):
     """Abstract base class for highlighter themes"""

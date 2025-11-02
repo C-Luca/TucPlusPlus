@@ -1,5 +1,4 @@
 from PyQt5.QtWidgets import QFileDialog, QInputDialog, QMessageBox
-from editor import TextEditor
 
 
 #Nu mai folosim variabilele globale de current_path si saved pt ca erau folosite cum trebuie doar prima data

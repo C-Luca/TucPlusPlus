@@ -1,5 +1,5 @@
 from PyQt5 import QtGui, QtCore
-from .color import Colors
+from Highlighter.color import Colors
 from PyQt5.QtGui import QTextCharFormat, QColor
 
 

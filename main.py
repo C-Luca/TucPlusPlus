@@ -1,13 +1,11 @@
 from window import *
 import sys
-from Highlighter.highlighter import cPlusPlusHighlighter
-from algorithms import ALGORITHMS
-from FileSystem.file_methods import *
-from shortcuts import ShortcutManager
-from FileSystem.folder_open import initialize_sidebar_and_splitter, open_folder
-from Styles import style
-from Functions.toggle_terminal import toggle_terminal
-import dialogs
+from Utils.Constants.algorithms import ALGORITHMS
+from App.Helpers.FileSystem.file_methods import *
+from App.Helpers.ShortcutConfig import ShortcutManager
+from App.Utils.toggle_terminal import toggle_terminal
+from PyQt5.QtGui import QTextCursor
+from Utils.Styles.Utils import MAIN_WINDOW_STYLE, PLACEHOLDER_STYLE, BUTTON_STYLE, TERMINAL_STYLE, EDITOR_FONT_SIZE, EDITOR_STYLE
 
 # test
 # test 2
@@ -149,25 +147,25 @@ def intialize_shortcuts(ui):
 def apply_style( ui, MainWindow):
     # app = QtWidgets.QApplication.instance()
     # app.setStyleSheet(style.GLOBAL_STYLE)  # Eliminat, nu mai există această variabilă
-    MainWindow.setStyleSheet(style.MAIN_WINDOW_STYLE)
+    MainWindow.setStyleSheet(MAIN_WINDOW_STYLE)
     # pe aici am aplicat styling-ul ala mizerabil
-    ui.tree_view.setStyleSheet(style.PLACEHOLDER_STYLE)
-    ui.terminal.setStyleSheet(style.PLACEHOLDER_STYLE)
+    ui.tree_view.setStyleSheet(PLACEHOLDER_STYLE)
+    ui.terminal.setStyleSheet(PLACEHOLDER_STYLE)
 
     for button in ui.buttons:
-        button.setStyleSheet(style.BUTTON_STYLE)
+        button.setStyleSheet(BUTTON_STYLE)
 
     ui.buttons[19].clicked.connect(lambda: toggle_terminal(ui.terminal, ui.terminal_splitter)) #terminal toggle button (ultimul din zona 2)
 
     editor = ui.plainTextEdit.text_edit
 
-    editor.setStyleSheet(style.EDITOR_STYLE)
+    editor.setStyleSheet(EDITOR_STYLE)
     # editor.setStyleSheet()
     font = editor.font()
-    font.setPointSize(style.EDITOR_FONT_SIZE)
+    font.setPointSize(EDITOR_FONT_SIZE)
     editor.setFont(font)    
 
-    ui.terminal.setStyleSheet(style.TERMINAL_STYLE)
+    ui.terminal.setStyleSheet(TERMINAL_STYLE)
 
 if __name__ == "__main__":
     
@@ -193,7 +191,7 @@ if __name__ == "__main__":
 
     # theme_manager.set_theme("dark")  # Set the initial theme to dark
     # theme_manager.apply_theme(ui)
-
+    
     editor.show()
     # ui.plainTextEdit.setup_hover()
 

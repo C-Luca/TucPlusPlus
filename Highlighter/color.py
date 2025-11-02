@@ -1,4 +1,4 @@
-from PyQt5 import QtGui, QtCore, QtWidgets
+from PyQt5 import QtGui
 
 #astea o sa mai trbuiasca modificate ca sa se potrivrasca cu tema IDE-ului nostru
 
