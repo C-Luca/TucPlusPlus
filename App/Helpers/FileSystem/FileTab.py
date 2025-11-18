@@ -1,11 +1,12 @@
-from PyQt5.QtWidgets import QTabBar, QPlainTextEdit
+from PyQt5.QtWidgets import QTabBar, QPlainTextEdit, QMessageBox
 from PyQt5.QtGui import QTextCursor
 from PyQt5 import QtWidgets
 from PyQt5.QtCore import Qt, QProcess, QDir, QSysInfo, QEvent, pyqtSignal
 import os
 import uuid
 from Utils.Styles.Utils import FILE_TAB_STYLE
-from App.Widgets.editor import TextEditor  
+from App.Widgets.editor import TextEditor
+from App.Widgets.PdfViewer import PdfViewerWidget
 
 
 class File_Tab_Bar(QTabBar):
@@ -29,8 +30,10 @@ class File_Tab_Bar(QTabBar):
 
         self.opened_files = []
         self.editors = {}
+        self.tab_widgets = {}
         self.tab_labels = {}
         self.saved_content = {}
+        self.tab_metadata = {}
 
         self.add_new_tab(self.default_file_name, None)
 
@@ -48,7 +51,10 @@ class File_Tab_Bar(QTabBar):
                             pass
                         widget.clicked.connect(lambda _, idx=i: self.close_tab(idx))
 
-    def add_new_tab(self, name , file_path, saved=False, content = None):
+    def add_new_tab(self, name, file_path, saved=False, content=None, tab_type="text"):
+        if tab_type == "pdf" and not file_path:
+            QMessageBox.warning(self, "PDF Viewer", "Cannot open unnamed PDF file.")
+            return
         index = self.count()
         # Custom tab widget
         tab_widget = QtWidgets.QWidget()
@@ -83,26 +89,48 @@ class File_Tab_Bar(QTabBar):
         self.addTab("")
         self.setTabButton(index, QTabBar.LeftSide, tab_widget)
         self.opened_files.append(file_path)
-        self.editors[index] = TextEditor(tab_index=index)
-        self.editors[index].file_path = file_path
-        self.editors[index].tab_index = index
-        if file_path:
-            tab_key = file_path
+
+        doc_widget = None
+        if tab_type == "pdf":
+            try:
+                doc_widget = PdfViewerWidget(self.ui.document_stack)
+                doc_widget.load_pdf(file_path)
+            except ImportError as exc:
+                QMessageBox.critical(self, "PDF Viewer", str(exc))
+                self.removeTab(index)
+                self.opened_files.pop()
+                return
         else:
-            tab_key = f"{name}_{uuid.uuid4()}"
-        self.editors[index].tab_key = tab_key
-        self.editors[index].textChangedWithIndex.connect(self.mark_tab_unsaved)
-        if content is not None:
-            self.editors[index].ignore_text_changed = True
-            self.editors[index].setPlainText(content)
-            self.editors[index].saved = True
-            self.editors[index].ignore_text_changed = False
+            doc_widget = TextEditor(tab_index=index)
+            doc_widget.file_path = file_path
+            doc_widget.tab_index = index
+            if file_path:
+                tab_key = file_path
+            else:
+                tab_key = f"{name}_{uuid.uuid4()}"
+            doc_widget.tab_key = tab_key
+            doc_widget.textChangedWithIndex.connect(self.mark_tab_unsaved)
+            if content is not None:
+                doc_widget.ignore_text_changed = True
+                doc_widget.setPlainText(content)
+                doc_widget.saved = True
+                doc_widget.ignore_text_changed = False
+            else:
+                doc_widget.saved = saved
+            self.saved_content[tab_key] = content if content is not None else ""
+            if file_path and content is not None:
+                self.mark_tab_saved(index)
+            self.editors[index] = doc_widget
+
+        self.tab_widgets[index] = doc_widget
+        self.tab_metadata[index] = {"type": tab_type, "file_path": file_path}
+
+        if tab_type == "pdf":
+            self.ui.show_document_widget(doc_widget)
         else:
-            self.editors[index].saved = saved
-        self.saved_content[tab_key] = content if content is not None else ""
-        if file_path and content is not None:
-            self.mark_tab_saved(index)
-        self.ui.plainTextEdit.switch_text_edit(self.editors[index])
+            self.ui.show_editor_host()
+            self.ui.plainTextEdit.switch_text_edit(doc_widget)
+
         self.setCurrentIndex(index)
         self.tab_labels[index] = label
         self.update_tab_saved_indicator(index)
@@ -116,7 +144,10 @@ class File_Tab_Bar(QTabBar):
             if not label:
                 return
             name = label.text().lstrip("• ")
-            if not self.editors[index].saved:
+            is_saved = True
+            if index in self.editors:
+                is_saved = self.editors[index].saved
+            if not is_saved:
                 if not name.startswith("• "):
                     label.setText("• " + name)
             else:
@@ -145,12 +176,20 @@ class File_Tab_Bar(QTabBar):
             self.update_tab_saved_indicator(index)
 
     def close_tab(self, index):
+        tab_type = self.tab_metadata.get(index, {}).get("type", "text")
         if index in self.editors:
             editor = self.editors[index]
             tab_key = editor.tab_key
             if tab_key in self.saved_content:
                 del self.saved_content[tab_key]
             del self.editors[index]
+        if index in self.tab_widgets:
+            widget = self.tab_widgets[index]
+            if tab_type == "pdf":
+                self.ui.remove_document_widget(widget)
+            del self.tab_widgets[index]
+        if index in self.tab_metadata:
+            del self.tab_metadata[index]
         if index in self.tab_labels:
             del self.tab_labels[index]
         if index < len(self.opened_files):
@@ -163,31 +202,51 @@ class File_Tab_Bar(QTabBar):
             if old_idx < index:
                 new_editors[old_idx] = self.editors[old_idx]
             elif old_idx > index:
-                 new_editors[old_idx - 1] = self.editors[old_idx]
+                new_editors[old_idx - 1] = self.editors[old_idx]
         self.editors = new_editors
         for idx, editor in self.editors.items():
             editor.tab_index = idx
         for old_idx in sorted(self.tab_labels.keys()):
             if old_idx < index:
-                 new_tab_labels[old_idx] = self.tab_labels[old_idx]
+                new_tab_labels[old_idx] = self.tab_labels[old_idx]
             elif old_idx > index:
-                 new_tab_labels[old_idx - 1] = self.tab_labels[old_idx]
+                new_tab_labels[old_idx - 1] = self.tab_labels[old_idx]
         self.tab_labels = new_tab_labels
-        if index < len(self.opened_files):
-             self.opened_files.pop(index)
+
+        new_tab_widgets = {}
+        for old_idx in sorted(self.tab_widgets.keys()):
+            if old_idx < index:
+                new_tab_widgets[old_idx] = self.tab_widgets[old_idx]
+            elif old_idx > index:
+                new_tab_widgets[old_idx - 1] = self.tab_widgets[old_idx]
+        self.tab_widgets = new_tab_widgets
+
+        new_metadata = {}
+        for old_idx in sorted(self.tab_metadata.keys()):
+            if old_idx < index:
+                new_metadata[old_idx] = self.tab_metadata[old_idx]
+            elif old_idx > index:
+                new_metadata[old_idx - 1] = self.tab_metadata[old_idx]
+        self.tab_metadata = new_metadata
+
         self.reconnect_close_buttons()
         current_index = self.currentIndex()
-        if current_index in self.editors:
-             self.ui.plainTextEdit.switch_text_edit(self.editors[current_index])
-             self.editors[current_index].textChangedWithIndex.disconnect(self.mark_tab_unsaved)
-             self.editors[current_index].textChangedWithIndex.connect(self.mark_tab_unsaved)
+        current_tab_type = self.tab_metadata.get(current_index, {}).get("type", "text")
+        if current_tab_type == "pdf" and current_index in self.tab_widgets:
+            self.ui.show_document_widget(self.tab_widgets[current_index])
+        elif current_index in self.editors:
+            self.ui.show_editor_host()
+            self.ui.plainTextEdit.switch_text_edit(self.editors[current_index])
+            self.editors[current_index].textChangedWithIndex.disconnect(self.mark_tab_unsaved)
+            self.editors[current_index].textChangedWithIndex.connect(self.mark_tab_unsaved)
         elif len(self.editors) > 0:
-             first_valid = next(iter(self.editors.values()))
-             self.ui.plainTextEdit.switch_text_edit(first_valid)
-             first_valid.textChangedWithIndex.disconnect(self.mark_tab_unsaved)
-             first_valid.textChangedWithIndex.connect(self.mark_tab_unsaved)
+            first_valid = next(iter(self.editors.values()))
+            self.ui.show_editor_host()
+            self.ui.plainTextEdit.switch_text_edit(first_valid)
+            first_valid.textChangedWithIndex.disconnect(self.mark_tab_unsaved)
+            first_valid.textChangedWithIndex.connect(self.mark_tab_unsaved)
         else:
-             self.ui.plainTextEdit.hide_editor()
+            self.ui.plainTextEdit.hide_editor()
 
     def tab_moved(self, from_index, to_index): 
         if (from_index < len(self.opened_files) and to_index < len(self.opened_files)):
@@ -198,6 +257,14 @@ class File_Tab_Bar(QTabBar):
              aux_editor = self.editors[from_index]
              self.editors[from_index] = self.editors[to_index]
              self.editors[to_index] = aux_editor
+        if (from_index in self.tab_widgets and to_index in self.tab_widgets):
+             aux_widget = self.tab_widgets[from_index]
+             self.tab_widgets[from_index] = self.tab_widgets[to_index]
+             self.tab_widgets[to_index] = aux_widget
+        if (from_index in self.tab_metadata and to_index in self.tab_metadata):
+             aux_meta = self.tab_metadata[from_index]
+             self.tab_metadata[from_index] = self.tab_metadata[to_index]
+             self.tab_metadata[to_index] = aux_meta
         if (hasattr(self, 'tab_labels') and from_index in self.tab_labels and to_index in self.tab_labels):
              aux_label = self.tab_labels[from_index]
              self.tab_labels[from_index] = self.tab_labels[to_index]
@@ -207,11 +274,17 @@ class File_Tab_Bar(QTabBar):
         self.reconnect_close_buttons()
 
     def tab_switch(self, index):
-        if index not in self.editors.keys():
+        tab_type = self.tab_metadata.get(index, {}).get("type", "text")
+        if tab_type == "pdf":
+            if index in self.tab_widgets:
+                self.ui.show_document_widget(self.tab_widgets[index])
+            self.setCurrentIndex(index)
             return
-        self.ui.plainTextEdit.switch_text_edit(self.editors[index])
-        self.setCurrentIndex(index)
-        self.editors[index].tab_index = index
+        if index in self.editors:
+            self.ui.show_editor_host()
+            self.ui.plainTextEdit.switch_text_edit(self.editors[index])
+            self.setCurrentIndex(index)
+            self.editors[index].tab_index = index
 
     def mousePressEvent(self, event):
         super().mousePressEvent(event)

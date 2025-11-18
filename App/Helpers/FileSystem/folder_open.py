@@ -1,7 +1,6 @@
 from PyQt5.QtWidgets import QFileSystemModel, QTreeView, QSplitter, QFileDialog, QMessageBox
 from PyQt5.QtCore import QDir, Qt
 from PyQt5.QtGui import QIcon
-import os
 
 class CustomFileSystemModel(QFileSystemModel):
     def data(self, index, role=Qt.DisplayRole):
@@ -86,51 +85,13 @@ def open_file_from_sidebar(index, file_model, main_window):
         file_model: The QFileSystemModel for the file system.
         main_window: The main window instance (Ui_MainWindow).
     """
-    editor = main_window.plainTextEdit.text_edit
-
     file_path = file_model.filePath(index)
     file_extension = file_path.split('.')[-1].lower()  # Obtain the extension (without .)
 
     # Supported file types
     supported_extensions = ['txt', 'cpp', 'py', 'md', 'h']  # Add more extensions if needed
 
-    opened_files = main_window.file_tab_bar.opened_files
-    # file_states = main_window.file_tab_bar.file_states
-
-    if file_extension in supported_extensions:
-        # Acelasi principiu ca in window.py - verificam daca fisierul e deja deschis in navbar
-        if file_path not in opened_files:
-            try:
-                # Open the file and read its content
-                with open(file_path, 'r') as file:
-                    content = file.read()
-               
-                # main_window.plainTextEdit.text_edit.setPlainText(content)
-
-                # # Add the file to the file bar
-                file_name = os.path.basename(file_path)
-                # main_window.file_tab_bar.addTab(file_name)
-                # opened_files.append(file_path)
-
-                # # Initialize the file state
-                # file_states[len(opened_files) - 1] = {
-                #     "file_path": file_path,
-                #     "saved": True  # Avand in vedere ca il deschidem dintr-un folder evident e deja salvat
-                # }
-                main_window.file_tab_bar.add_new_tab(file_name, file_path = file_path, content=content, saved = True)
-
-                # # Switch to the newly opened tab
-                # main_window.file_tab_bar.setCurrentIndex(len(opened_files) - 1)
-                if not editor.isVisible():
-                    editor.parentWidget().show()  # Show the parent/container
-                    editor.show()
-                print(f"Opened file: {file_path}")
-            except Exception as e:
-                QMessageBox.critical(None, "Error", f"Failed to open file: {e}")
-        else:
-            # If the file is already opened, switch to its tab
-            index =opened_files.index(file_path)
-            # main_window.file_tab_bar.setCurrentIndex(index)
-            main_window.file_tab_bar.tab_switch(index)
+    if file_extension == 'pdf' or file_extension in supported_extensions:
+        main_window.handle_open_file_path(file_path)
     else:
         QMessageBox.warning(None, "Unsupported File", "File type not supported.")

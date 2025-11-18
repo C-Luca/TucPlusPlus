@@ -61,17 +61,20 @@ def open_file(ui):
 
     options = QFileDialog.Options()
     file_path, _ = QFileDialog.getOpenFileName(
-        None, "Open File", "", "All Files (*);;Text Files (*.txt);;C++ Files (*.cpp)", options=options
+        None,
+        "Open File",
+        "",
+        "All Files (*);;C++ Files (*.cpp);;Text Files (*.txt);;PDF Files (*.pdf)",
+        options=options
     )
 
     # print(f"Selected file: {file_path}")
     if file_path:
+        if file_path.lower().endswith('.pdf'):
+            return file_path, None
         with open(file_path, 'r') as file:
-            content=file.read()
-        # new_text_edit = TextEditor()
-        # new_text_edit.setPlainText(content)
-        
-        # ui.plainTextEdit.switch_text_edit(new_text_edit)
+            content = file.read()
+
         print(f"File opened: {file_path}")
         editor = ui.plainTextEdit.text_edit
         if not editor.isVisible():

@@ -1,6 +1,6 @@
 ﻿from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QSplitter, QDialog, QVBoxLayout, QLabel, QLineEdit, QHBoxLayout, QPushButton, QSizePolicy, QFileDialog, QMessageBox
+from PyQt5.QtWidgets import QSplitter, QDialog, QVBoxLayout, QLabel, QLineEdit, QHBoxLayout, QPushButton, QSizePolicy, QFileDialog, QMessageBox, QStackedWidget
 from App.Helpers.CodeRunner import Code_Runner
 from PyQt5 import QtGui, QtWidgets 
 from App.Widgets.SettingsDialog import SettingsDialog
@@ -293,23 +293,27 @@ class Ui_MainWindow(QtCore.QObject):
                 button.setMenu(help_menu)
 
     def add_sections(self):
-                # Sections (Zona 1)
-        self.sectionLayout = QtWidgets.QHBoxLayout()
-        self.sectionLayout.setSpacing(15)  # distanțiere mai mare între butoane
+        # Dedicated widget to keep the top command bar height stable
+        self.section_bar = QtWidgets.QWidget()
+        self.section_bar.setObjectName("section_bar")
+        self.section_bar.setFixedHeight(72)
+        self.sectionLayout = QtWidgets.QHBoxLayout(self.section_bar)
+        self.sectionLayout.setContentsMargins(24, 0, 24, 0)
+        self.sectionLayout.setSpacing(15)
         self.sections = []
 
         # Section names
         self.section_names = [
-            "Logo", "File", "Edit", "View", "Navigate", 
+            "Logo", "File", "Edit", "View", "Navigate",
             "Code", "Tools", "Run", "Window", "Help"
         ]
 
-        # Bbutton for each section
         for name in self.section_names:
             button = QtWidgets.QPushButton(name)
             button.setObjectName(name)
-            button.setStyleSheet(self.menu_button_style)  # Apply style
-            button.setCursor(Qt.PointingHandCursor)       # Set cursor
+            button.setStyleSheet(self.menu_button_style)
+            button.setCursor(Qt.PointingHandCursor)
+            button.setFixedHeight(48)
             self.sections.append(button)
             self.sectionLayout.addWidget(button)
 
@@ -654,6 +658,9 @@ class Ui_MainWindow(QtCore.QObject):
 
         self.code_runner = Code_Runner(self)  
         self.plainTextEdit = editor.Editor()
+        self.document_stack = QStackedWidget()
+        self.document_stack.setObjectName("document_stack")
+        self.document_stack.addWidget(self.plainTextEdit)
 
         self.file_tab_bar = FileTab.File_Tab_Bar(ui = self)  # Use the custom tab bar class
 
@@ -663,9 +670,9 @@ class Ui_MainWindow(QtCore.QObject):
 
 
 
-        # Add the section layout to the grid
+        # Add the section bar widget to the grid so it keeps its height
         #aicea va zic sincer ca m am folosit de copilot si nu sunt chiar sigur cum functioneaza grid-ul
-        self.gridLayout.addLayout(self.sectionLayout, 2, 0, 1, 2)
+        self.gridLayout.addWidget(self.section_bar, 2, 0, 1, 2)
         self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 12), 3, 0, 1, 2)  # spațiu între meniu și shortcut buttons
         self.setup_buttons()
         # self.put_svg_icon()  # Add SVG icon to the Cut button
@@ -681,7 +688,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.editor_layout.setContentsMargins(0, 10, 0, 0)  # Adaugă 40px sus pentru a coborî editorul
         self.editor_layout.setSpacing(0)
         self.editor_layout.addWidget(self.file_tab_bar)
-        self.editor_layout.addWidget(self.plainTextEdit)
+        self.editor_layout.addWidget(self.document_stack)
 
 
         self.editor_container = QtWidgets.QWidget() #container ca file bar sa fie doar deasupra editorului, nu si deasupra sidebar-ului cand e deschis
@@ -1028,20 +1035,26 @@ class Ui_MainWindow(QtCore.QObject):
             self.update_root_folder_label()
 
     def handle_open_file_path(self, file_path):
-        # Deschide fișierul dat direct (fără dialog)
-        if file_path:
-            with open(file_path, 'r') as file:
-                content = file.read()
-            if file_path not in self.file_tab_bar.opened_files:
-                self.file_tab_bar.add_new_tab(name=os.path.basename(file_path), file_path=file_path, content=content, saved=True)
-            else:
-                index = self.file_tab_bar.opened_files.index(file_path)
-                self.file_tab_bar.tab_switch(index)
-            # Evidențiază fișierul în Explorer
-            file_index = self.file_model.index(file_path)
-            self.tree_view.setCurrentIndex(file_index)
-            self.tree_view.scrollTo(file_index)
-            self.update_root_folder_label()
+        if not file_path:
+            return
+
+        if file_path.lower().endswith('.pdf'):
+            self.open_pdf_document(file_path)
+            return
+
+        with open(file_path, 'r') as file:
+            content = file.read()
+        if file_path not in self.file_tab_bar.opened_files:
+            self.file_tab_bar.add_new_tab(
+                name=os.path.basename(file_path),
+                file_path=file_path,
+                content=content,
+                saved=True
+            )
+        else:
+            index = self.file_tab_bar.opened_files.index(file_path)
+            self.file_tab_bar.tab_switch(index)
+        self.highlight_in_explorer(file_path)
 
     def handle_save_file(self):
         """Handle the Save File action."""
@@ -1152,6 +1165,26 @@ class Ui_MainWindow(QtCore.QObject):
         self.plainTextEdit = new_editor
         self.plainTextEdit.show_editor()
 
+    def show_document_widget(self, widget):
+        if not hasattr(self, "document_stack"):
+            return
+        index = self.document_stack.indexOf(widget)
+        if index == -1:
+            self.document_stack.addWidget(widget)
+            index = self.document_stack.indexOf(widget)
+        self.document_stack.setCurrentIndex(index)
+
+    def show_editor_host(self):
+        self.show_document_widget(self.plainTextEdit)
+
+    def remove_document_widget(self, widget):
+        if not hasattr(self, "document_stack"):
+            return
+        index = self.document_stack.indexOf(widget)
+        if index != -1:
+            self.document_stack.removeWidget(widget)
+            widget.setParent(None)
+
     def refresh_file_explorer(self):
         # Reîncarcă folderul curent în QTreeView
         root_path = self.file_model.rootPath()
@@ -1200,9 +1233,31 @@ class Ui_MainWindow(QtCore.QObject):
                     QMessageBox.critical(self.centralwidget, "Error", f"Could not create folder: {e}")
 
     def handle_open_file(self):
-        file_path, content = fm.open_file(self)
+        file_path, _ = fm.open_file(self)
         if file_path:
             self.handle_open_file_path(file_path)
+
+    def open_pdf_document(self, file_path):
+        file_name = os.path.basename(file_path)
+        if file_path not in self.file_tab_bar.opened_files:
+            self.file_tab_bar.add_new_tab(
+                name=file_name,
+                file_path=file_path,
+                saved=True,
+                tab_type="pdf"
+            )
+        else:
+            index = self.file_tab_bar.opened_files.index(file_path)
+            self.file_tab_bar.tab_switch(index)
+        self.highlight_in_explorer(file_path)
+
+    def highlight_in_explorer(self, file_path):
+        if hasattr(self, 'file_model') and self.file_model:
+            file_index = self.file_model.index(file_path)
+            if file_index.isValid():
+                self.tree_view.setCurrentIndex(file_index)
+                self.tree_view.scrollTo(file_index)
+        self.update_root_folder_label()
 
     def update_root_folder_label(self):
         root_path = self.file_model.rootPath()
