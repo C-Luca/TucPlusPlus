@@ -1,3 +1,5 @@
+import cmd
+import sys
 from PyQt5.QtWidgets import QPlainTextEdit
 from PyQt5 import QtCore
 from PyQt5.QtCore import QProcess, QTimer
@@ -59,13 +61,29 @@ class Code_Runner:
         executable_file_name = os.path.basename(file_path).split(".")[0] + ".exe"
 
             
-        command = ["LLVM/bin/clang++.exe", file_path, "-o", os.path.join(file_directory, executable_file_name)]
 
         self.ui.tab_widget.setTabVisible(self.output_tab_number, True)
         self.ui.tab_widget.setCurrentIndex(self.output_tab_number)
 
+        base_path = os.path.dirname(os.path.abspath(sys.argv[0]))
+        toolchain_bin = os.path.join(base_path, 'mingw64', 'bin')
+        compiler_exe = os.path.join(toolchain_bin, 'g++.exe')
 
-        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+        command = [compiler_exe, file_path, "-o", os.path.join(file_directory, executable_file_name), "-static"]
+
+        env = os.environ.copy()
+        env["PATH"] = toolchain_bin + os.pathsep + env["PATH"]
+
+        result = subprocess.run(
+                    command,
+                    cwd=base_path,  
+                    env=env,
+                    text=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE
+                )
+        # result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
         if result.returncode != 0:
             self.output.clear()
@@ -84,7 +102,7 @@ class Code_Runner:
 
 
 
-        self.run_process.start(run_command)
+        self.run_process.start(run_command, [])
         self.run_process.readyReadStandardOutput.connect(self.display_run_output)
         
         input_text = self.input.toPlainText()
