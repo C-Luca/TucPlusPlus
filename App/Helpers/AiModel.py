@@ -32,7 +32,7 @@ class AiThread(QThread):
             self.error_signal.emit(str(e))
 
 class AiModel:
-    def __init__(self, api_key,   model = "gemini-1.5-flash"):
+    def __init__(self, api_key,   model = "gemini-2.5-flash"): #inainte era 1.5
         self.api_key = api_key
         genai.configure(api_key=api_key)
         self.model = genai.GenerativeModel(model)

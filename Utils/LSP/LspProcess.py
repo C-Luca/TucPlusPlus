@@ -29,6 +29,7 @@ class LspProcess():
         self.temp_file_path = None
         self.temp_file_uri = None
         self.lsp_path = LSP_PATH
+        # self.lsp_path = "/usr/bin/clangd-18" #calea pt linux
 
     def initialize_lsp(self):
         self.create_temporary_file()

@@ -13,4 +13,5 @@ output.txt
 *.pptx
 *.mp4
 *.cpp
+.venv
 

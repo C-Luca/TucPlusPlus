@@ -11,6 +11,7 @@ from App.Helpers.FileSystem.folder_open import initialize_sidebar_and_splitter, 
 import App.Helpers.FileSystem.FileTab as FileTab, App.Widgets.editor as editor
 from App.Widgets.AiChatWidget import ChatWidget
 import App.Helpers.FileSystem.file_methods as fm
+from App.Helpers.GitIntegration import GitManager
 from App.Widgets.FindReplaceDialog import FindDialog
 from App.Widgets.FindReplaceDialog import ReplaceDialog
 
@@ -471,6 +472,37 @@ class Ui_MainWindow(QtCore.QObject):
                 tools_menu.addAction("Settings", lambda: self.show_settings_dialog(MainWindow=self.centralwidget.window()))
                 tools_menu.addAction("Configure Shortcuts", lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None) 
                 tools_menu.setStyleSheet(self.menu_style)
+
+                #Version control submenu (Git)
+                vc_menu = QtWidgets.QMenu("Version Control", tools_menu)
+                # use a valid parent widget instead of undefined MainWindow
+                parent_widget = getattr(self, "centralwidget", None)
+                action_git_status = QtWidgets.QAction("Git Status", parent_widget)
+                action_git_pull = QtWidgets.QAction("Git Pull", parent_widget)
+                action_git_push = QtWidgets.QAction("Git Push", parent_widget)
+                action_git_commit_push = QtWidgets.QAction("Git Commit & Push", parent_widget)
+                #action_git_branches = QtWidgets.QAction("List Branches", parent_widget)
+                action_git_select_branch = QtWidgets.QAction("Select Branch", parent_widget)
+
+                action_git_status.triggered.connect(lambda: self.git_manager.status())
+                action_git_pull.triggered.connect(lambda: self.git_manager.pull())
+                action_git_push.triggered.connect(lambda: self.git_manager.push())
+                action_git_commit_push.triggered.connect(lambda: self.git_manager.commit_and_push())
+                #action_git_branches.triggered.connect(lambda: self.git_manager.list_branches())
+                action_git_select_branch.triggered.connect(lambda: self.git_manager.show_branch_selector())
+
+                vc_menu.addAction(action_git_status)
+                vc_menu.addAction(action_git_pull)
+                vc_menu.addAction(action_git_push)
+                vc_menu.addAction(action_git_commit_push)
+                #vc_menu.addAction(action_git_branches)
+                vc_menu.addAction(action_git_select_branch)
+
+                vc_menu.setStyleSheet(self.menu_style)
+            
+
+                tools_menu.addMenu(vc_menu)
+
                 button.setMenu(tools_menu)
             # Add more menus for "Navigate", "Window", "Help" as needed
             # For "Logo", you might want a different action, like showing an about dialog.
@@ -563,7 +595,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.buttons[3].setText("Open")
         self.buttons[3].clicked.connect(self.handle_open_file)  # Open File button
         self.buttons[4].setText("Open Folder")
-        # self.buttons[4].clicked.connect(self.handle_open_folder)  
+        self.buttons[4].clicked.connect(self.handle_open_folder)  
         self.buttons[5].setText("Save As")
         self.buttons[5].clicked.connect(self.handle_save_file)# Save File button
 
@@ -665,6 +697,9 @@ class Ui_MainWindow(QtCore.QObject):
         self.file_tab_bar = FileTab.File_Tab_Bar(ui = self)  # Use the custom tab bar class
 
         self.add_algorithms_menu(MainWindow)  # Call the method to add algorithms menu
+        
+        # create Git manager (default repo = cwd; can be changed later)
+        self.git_manager = GitManager(ui=self)
         self.connect_buttons()  # Call the method to connect buttons
         
 
@@ -1104,7 +1139,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.file_tab_bar.mark_tab_saved(current_index)
 
     def handle_open_folder(self):
-        open_folder(self.file_model, self.tree_view)
+        open_folder(self.file_model, self.tree_view, self)
         if not self.sidebar_container.isVisible():
             self.sidebar_container.show()
         self.update_root_folder_label()

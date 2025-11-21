@@ -56,7 +56,7 @@ def initialize_sidebar_and_splitter(editor, main_window):
 
     return splitter, tree_view, file_model
 
-def open_folder(file_model, tree_view):
+def open_folder(file_model, tree_view, main_window=None):
     """
     Open a folder and update the sidebar with its contents.
     Args:
@@ -74,6 +74,13 @@ def open_folder(file_model, tree_view):
         tree_view.header().setVisible(False)
         tree_view.setHeaderHidden(True)
         tree_view.setStyleSheet("QTreeView { background: #23272b; color: #e0e0e0; border: none; font-size: 22px; } QTreeView::item:selected { background: #31363b; color: #78A083; }")
+        
+        #update repo path to opened folder - doesnt really seem to work yet
+        if main_window and hasattr(main_window, 'git_manager'):
+            try:
+                main_window.git_manager.set_repo_path(folder_path)
+            except Exception:
+                pass
         return
     # tree_view.hide()  # Hide the sidebar if no folder is selected
 

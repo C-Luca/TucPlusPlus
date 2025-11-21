@@ -1,8 +1,10 @@
 from window import *
 import sys
+import os
 from Utils.Constants.algorithms import ALGORITHMS
 from App.Helpers.FileSystem.file_methods import *
 from App.Helpers.ShortcutConfig import ShortcutManager
+from App.Helpers.GitIntegration import GitManager
 from App.Utils.toggle_terminal import toggle_terminal
 from PyQt5.QtGui import QTextCursor
 from Utils.Styles.Utils import MAIN_WINDOW_STYLE, PLACEHOLDER_STYLE, BUTTON_STYLE, TERMINAL_STYLE, EDITOR_FONT_SIZE, EDITOR_STYLE
@@ -174,6 +176,10 @@ if __name__ == "__main__":
     MainWindow = QtWidgets.QMainWindow()
     ui = Ui_MainWindow()
     ui.setupUi(MainWindow)
+    
+    # create Git manager bound to the project root by default
+    project_root = os.path.dirname(os.path.abspath(__file__))
+    ui.git_manager = GitManager(ui=ui, repo_path=project_root)
 
     MainWindow.showMaximized()
     MainWindow.show()
