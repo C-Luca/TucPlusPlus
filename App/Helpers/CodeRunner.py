@@ -6,6 +6,10 @@ from PyQt5.QtCore import QProcess, QTimer
 import os
 import subprocess
 
+
+# COMPILER_EXE = "g++" or another path for linux/macos
+# change the self.compiler_exe variable in the __init__ method if needed
+
 class Code_Runner:
     def __init__(self, ui, output_tab_number=2):
         self.ui = ui
@@ -21,6 +25,15 @@ class Code_Runner:
 
         self.run_button = self.ui.sections[self.ui.section_names.index("Run")]
         self.run_button.clicked.connect(self.run_code)
+
+        self.base_path = os.path.dirname(os.path.abspath(sys.argv[0]))
+        self.toolchain_bin = os.path.join(self.base_path, 'mingw64', 'bin')
+        self.compiler_exe = os.path.join(self.toolchain_bin, 'g++.exe') 
+        # Adjust the compiler executable path as needed
+        # self.compiler_exe = "g++"  # For Linux/MacOS, assuming g++ is in PATH
+
+
+
 
     def abort_run(self):
         print("Abort Run")
@@ -65,19 +78,14 @@ class Code_Runner:
         self.ui.tab_widget.setTabVisible(self.output_tab_number, True)
         self.ui.tab_widget.setCurrentIndex(self.output_tab_number)
 
-        base_path = os.path.dirname(os.path.abspath(sys.argv[0]))
-        toolchain_bin = os.path.join(base_path, 'mingw64', 'bin')
-        compiler_exe = os.path.join(toolchain_bin, 'g++.exe')
-
-
-        command = [compiler_exe, file_path, "-o", os.path.join(file_directory, executable_file_name), "-static"]
+        command = [self.compiler_exe, file_path, "-o", os.path.join(file_directory, executable_file_name), "-static"]
 
         env = os.environ.copy()
-        env["PATH"] = toolchain_bin + os.pathsep + env["PATH"]
+        env["PATH"] = self.toolchain_bin + os.pathsep + env["PATH"]
 
         result = subprocess.run(
                     command,
-                    cwd=base_path,  
+                    cwd=self.base_path,  
                     env=env,
                     text=True,
                     stdout=subprocess.PIPE,
