@@ -79,6 +79,7 @@ class Code_Runner:
         self.ui.tab_widget.setCurrentIndex(self.output_tab_number)
 
         command = [self.compiler_exe, file_path, "-o", os.path.join(file_directory, executable_file_name), "-static"]
+        print("Compiling with command:", " ".join(command))
 
         env = os.environ.copy()
         env["PATH"] = self.toolchain_bin + os.pathsep + env["PATH"]
