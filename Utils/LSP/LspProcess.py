@@ -5,6 +5,7 @@ from Utils.LSP import requests, logger
 
 Log = logger.Logger("lsp.log")
 
+# FOR LINUX/MACOS USERS:
 LSP_PATH = "./mingw64/bin/clangd.exe" # for Linux can add path to normal clangd installation here or simply one clangd installation.
 
 

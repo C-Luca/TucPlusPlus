@@ -6,8 +6,8 @@ from PyQt5.QtCore import QProcess, QTimer
 import os
 import subprocess
 
-
-# COMPILER_EXE = "g++" or another path for linux/macos
+# FOR LINUX/MACOS USERS:
+COMPILER_EXE = "" # or another path for linux/macos
 # change the self.compiler_exe variable in the __init__ method if needed
 
 class Code_Runner:
@@ -26,11 +26,7 @@ class Code_Runner:
         self.run_button = self.ui.sections[self.ui.section_names.index("Run")]
         self.run_button.clicked.connect(self.run_code)
 
-        self.base_path = os.path.dirname(os.path.abspath(sys.argv[0]))
-        self.toolchain_bin = os.path.join(self.base_path, 'mingw64', 'bin')
-        self.compiler_exe = os.path.join(self.toolchain_bin, 'g++.exe') 
-        # Adjust the compiler executable path as needed
-        # self.compiler_exe = "g++"  # For Linux/MacOS, assuming g++ is in PATH
+
 
 
 
@@ -50,6 +46,7 @@ class Code_Runner:
             self.output.appendPlainText(f"Execution time: {self.end_time - self.start_time:.2f} seconds")
             self.dot_timer.stop()
             self.run_button.setEnabled(True)  # Re-enable the button after execution
+
 
     def run_code(self):
         # if self.run_process:
@@ -78,22 +75,36 @@ class Code_Runner:
         self.ui.tab_widget.setTabVisible(self.output_tab_number, True)
         self.ui.tab_widget.setCurrentIndex(self.output_tab_number)
 
-        command = [self.compiler_exe, file_path, "-o", os.path.join(file_directory, executable_file_name), "-static"]
+        base_path = os.path.dirname(os.path.abspath(sys.argv[0]))
+        toolchain_bin = os.path.join(base_path, 'mingw64', 'bin')
+        compiler_exe = os.path.join(toolchain_bin, 'g++.exe') 
+        if COMPILER_EXE != "":  
+            compiler_exe = COMPILER_EXE
+
+        # Adjust the compiler executable path as needed
+        # self.compiler_exe = "g++"  # For Linux/MacOS, assuming g++ is in PATH
+
+        command = [compiler_exe, file_path, "-o", os.path.join(file_directory, executable_file_name), "-static"]
         print("Compiling with command:", " ".join(command))
 
+
+
+        
         env = os.environ.copy()
-        env["PATH"] = self.toolchain_bin + os.pathsep + env["PATH"]
+        env["PATH"] = toolchain_bin + os.pathsep + env["PATH"]
+
+        
 
         result = subprocess.run(
                     command,
-                    cwd=self.base_path,  
+                    cwd=base_path,  
                     env=env,
                     text=True,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE
                 )
         # result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-
+        
         if result.returncode != 0:
             self.output.clear()
             self.output.appendPlainText("Compilation Error:\n")
@@ -113,7 +124,8 @@ class Code_Runner:
 
         self.run_process.start(run_command, [])
         self.run_process.readyReadStandardOutput.connect(self.display_run_output)
-        
+
+
         input_text = self.input.toPlainText()
         if input_text:
             self.run_process.write(input_text.encode())
@@ -141,6 +153,8 @@ class Code_Runner:
         self.end_time = QtCore.QDateTime.currentMSecsSinceEpoch() / 1000.0
         self.output.appendPlainText(f"\nExecution time: {self.end_time - self.start_time:.2f} seconds")
         self.run_button.setEnabled(True)  # Re-enable the button after execution is finished
+
+
 
     def print_running_output(self):
         self.output.clear()
