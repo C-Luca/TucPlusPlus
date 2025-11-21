@@ -5,6 +5,9 @@ from Utils.LSP import requests, logger
 
 Log = logger.Logger("lsp.log")
 
+# FOR LINUX/MACOS USERS:
+LSP_PATH = "./mingw64/bin/clangd.exe" # for Linux can add path to normal clangd installation here or simply one clangd installation.
+
 
 class Error:
     def __init__(self, line, column_start, column_end, message):
@@ -26,8 +29,8 @@ class LspProcess():
         self.version = 0
         self.temp_file_path = None
         self.temp_file_uri = None
-        #self.lsp_path = "./LLVM/bin/clangd.exe" #calea OG
-        self.lsp_path = "/usr/bin/clangd-18" #calea pt linux
+        self.lsp_path = LSP_PATH
+        # self.lsp_path = "/usr/bin/clangd-18" #calea pt linux
 
     def initialize_lsp(self):
         self.create_temporary_file()
