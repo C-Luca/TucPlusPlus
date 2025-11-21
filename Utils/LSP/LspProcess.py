@@ -26,7 +26,7 @@ class LspProcess():
         self.version = 0
         self.temp_file_path = None
         self.temp_file_uri = None
-        self.lsp_path = "./LLVM/bin/clangd.exe"
+        self.lsp_path = "./mingw64/bin/clangd.exe"
 
     def initialize_lsp(self):
         self.create_temporary_file()
