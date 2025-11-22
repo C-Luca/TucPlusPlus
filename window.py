@@ -1194,8 +1194,8 @@ class Ui_MainWindow(QtCore.QObject):
         self.actionOpenFolder.setText(_translate("MainWindow", "Open Folder"))
 
     def eventFilter(self, obj, event):
-        if obj == self.terminal :
-            self.terminal.handle_event(event)
+        # if obj == self.terminal :
+        #     self.terminal.handle_key_press(event)
         return super().eventFilter(obj, event)
 
     def changeEditor(self, new_editor):
