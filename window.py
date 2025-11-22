@@ -15,6 +15,9 @@ from App.Helpers.GitIntegration import GitManager
 from App.Widgets.FindReplaceDialog import FindDialog
 from App.Widgets.FindReplaceDialog import ReplaceDialog
 
+from App.Widgets.TerminalWidget import TerminalWidget
+
+
 class Ui_MainWindow(QtCore.QObject):
     # Add these styles at the top of your class
     menu_button_style = """
@@ -913,7 +916,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.splitter.setSizes([250, 950])
         self.gridLayout.addWidget(self.splitter, 6, 0, 1, 2)
 
-        self.terminal = FileTab.Terminal( ui = self)  # Use the custom terminal class
+        self.terminal = TerminalWidget()  # Use the custom terminal class 
         self.terminal.installEventFilter(self)  # Install event filter for terminal input handling
 
         self.chat_widget = ChatWidget(self)  # Initialize the AI chat widget
@@ -1191,8 +1194,8 @@ class Ui_MainWindow(QtCore.QObject):
         self.actionOpenFolder.setText(_translate("MainWindow", "Open Folder"))
 
     def eventFilter(self, obj, event):
-        if obj == self.terminal :
-            self.terminal.handle_event(event)
+        # if obj == self.terminal :
+        #     self.terminal.handle_key_press(event)
         return super().eventFilter(obj, event)
 
     def changeEditor(self, new_editor):
