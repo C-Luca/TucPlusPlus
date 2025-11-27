@@ -1,7 +1,7 @@
-from PyQt5.QtWidgets import  QApplication, QPlainTextEdit, QWidget, QVBoxLayout, QListWidget, QToolTip, QShortcut
-from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QEvent
+from PyQt5.QtWidgets import  QApplication, QPlainTextEdit, QWidget, QVBoxLayout, QListWidget,QHBoxLayout,QTextEdit, QToolTip, QShortcut
+from PyQt5.QtCore import Qt, QTimer, QSize, pyqtSignal, QEvent,QRect, QSize
 from PyQt5.QtGui import QTextCursor
-from PyQt5.QtGui import QKeySequence
+from PyQt5.QtGui import QKeySequence,QPainter, QColor, QTextFormat 
 import os, sys, subprocess
 
 from Utils.LSP import requests, logger
@@ -81,25 +81,52 @@ class TextEditor(QPlainTextEdit):
         self.apply_style()
         self.update()  # Refresh the editor to apply changes
  
+class LineNumberArea(QWidget):
+    def __init__(self, editor):
+        super().__init__(editor)
+        self.editor = editor
+
+    def sizeHint(self):
+        return QSize(self.editor.line_number_area_width(), 0)
+
+    def paintEvent(self, event):
+        self.editor.line_number_area_paint_event(event)
+
 class Editor(QWidget):
 
     def __init__(self, text_edit = None):
         super().__init__()
-        self.setObjectName("plainTextEdit")
+        self.setObjectName("editorContainer")
         self.setStyleSheet("border: none; background: #344955;")
 
         self.current_file_name = None
         self.current_file_path = None
         self.text_edit = text_edit if text_edit else TextEditor()
+        self.container = self
 
+        self.lineNumberArea = LineNumberArea(self)
+        #self.update_line_number_area_width(0)
+        self.text_edit.blockCountChanged.connect(self.update_line_number_area_width)
+        self.text_edit.updateRequest.connect(self.update_line_number_area)
+        self.text_edit.cursorPositionChanged.connect(self.highlight_current_line) 
+        self.text_edit.textChanged.connect(self.on_text_changed)
+        self.update_line_number_area_width(0)
+        self.highlight_current_line()
+        cr = self.text_edit.contentsRect()
+        self.lineNumberArea.setGeometry(cr.left(), cr.top(), self.line_number_area_width(), cr.height())
+        self.lineNumberArea.setFont(self.text_edit.font())
+        self.lineNumberArea.update()
+        self.lineNumberArea.show()
+        self.setup_layout()
         self.text_edit.setCursorWidth(0)  # Elimină linia de cursor
 
-        self.setup_layout()
+        
         self.text_edit.keyPressEvent = self.keyPressEvent
         self.setup_lsp()
         self.setup_completions()
         self.setup_hover()
         self.set_highlighter()
+        self.lineNumberArea.show()
 
     def setup_hover(self):
 
@@ -117,6 +144,110 @@ class Editor(QWidget):
         self.last_hover = None
         QToolTip.setFont(self.text_edit.font())
 
+    def on_text_changed(self):
+        # recompute gutter width and repaint immediately (real-time update)
+        self.update_line_number_area_width(0)
+        self.lineNumberArea.update()
+        # ensure viewport repaints as well
+        try:
+            self.text_edit.viewport().update()
+        except Exception:
+            pass
+
+    def line_number_area_width(self):
+        # Use document().blockCount() and horizontalAdvance for accurate width
+        total_lines = max(1, self.text_edit.document().blockCount())
+        digits = len(str(total_lines))
+        char_width = self.text_edit.fontMetrics().horizontalAdvance('9')
+        # computed width for digits + padding
+        computed = 6 + char_width * digits
+        # enforce a minimum (or use a fixed value). Adjust MIN_GUTTER to taste.
+        MIN_GUTTER = 120
+        return max(computed, MIN_GUTTER)
+
+    def update_line_number_area_width(self, _):
+               # compute width (respects MIN_GUTTER) and apply to text edit/gutter
+        width = self.line_number_area_width()
+        self.text_edit.setViewportMargins(width, 0, 0, 0)
+        # ensure the gutter widget itself has the computed width so multi-digit numbers aren't clipped
+        try:
+            self.lineNumberArea.setFixedWidth(width)
+            self.lineNumberArea.update()
+        except Exception:
+            pass
+        #self.text_edit.setViewportMargins(self.line_number_area_width(), 0, 0, 0)
+        #self.text_edit.setViewportMargins(self.line_number_area_width(), 0, 0, 0)
+
+    def update_line_number_area(self, rect, dy):
+        if dy:
+            self.lineNumberArea.scroll(0, dy)
+        else:
+            self.lineNumberArea.update(0, rect.y(), self.lineNumberArea.width(), rect.height())
+        if rect.contains(self.text_edit.viewport().rect()):
+            self.update_line_number_area_width(0)
+
+    def highlight_current_line(self):
+        extraSelections = []
+        if not self.text_edit.isReadOnly():
+            selection = QTextEdit.ExtraSelection()
+            lineColor = QColor("#2C313C")
+            selection.format.setBackground(lineColor)
+            selection.format.setProperty(QTextFormat.FullWidthSelection, True)
+            selection.cursor = self.text_edit.textCursor()
+            selection.cursor.clearSelection()
+            extraSelections.append(selection)
+        self.text_edit.setExtraSelections(extraSelections)
+    
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        cr = self.text_edit.contentsRect()
+        self.lineNumberArea.setGeometry(cr.left(), cr.top(), self.line_number_area_width(), cr.height())
+
+    def line_number_area_paint_event(self, event):
+        # painter = QPainter(self.lineNumberArea)
+        # painter.fillRect(event.rect(), QColor("#23272b"))
+        # block = self.text_edit.firstVisibleBlock()
+        # blockNumber = block.blockNumber()
+        # top = self.text_edit.blockBoundingGeometry(block).translated(self.text_edit.contentOffset()).top()
+        # bottom = top + self.text_edit.blockBoundingRect(block).height()
+        # fm = self.text_edit.fontMetrics()
+        # while block.isValid() and top <= event.rect().bottom():
+        #     if block.isVisible() and bottom >= event.rect().top():
+        #         number = str(blockNumber + 1)
+        #         painter.setPen(QColor("#78A083"))
+        #         painter.drawText(0, int(top), self.lineNumberArea.width() - 4, fm.height(),
+        #                          Qt.AlignRight, number)
+        #     block = block.next()
+        #     top = bottom
+        #     bottom = top + self.text_edit.blockBoundingRect(block).height()
+        #     blockNumber += 1
+        # painter.end()
+        painter = QPainter(self.lineNumberArea)
+        painter.fillRect(event.rect(), QColor("#23272b"))
+        fm = self.text_edit.fontMetrics()
+        # iterate visible blocks and paint their line numbers using explicit coordinates
+        block = self.text_edit.firstVisibleBlock()
+        blockNumber = block.blockNumber()
+        top = self.text_edit.blockBoundingGeometry(block).translated(self.text_edit.contentOffset()).top()
+        bottom = top + self.text_edit.blockBoundingRect(block).height()
+        # draw each visible block's number
+        while block.isValid() and top <= event.rect().bottom():
+            if block.isVisible() and bottom >= event.rect().top():
+                number = str(blockNumber + 1)
+                painter.setPen(QColor("#78A083"))
+                # compute x,y so the full number is visible (no clipping)
+                text_width = fm.horizontalAdvance(number)
+                x = max(2, self.lineNumberArea.width() - 4 - text_width)
+                # baseline y: top + ascent so digits align vertically with the line
+                y = int(top + fm.ascent())
+                painter.drawText(x, y, number)
+            # advance to next block
+            block = block.next()
+            top = bottom
+            bottom = top + self.text_edit.blockBoundingRect(block).height()
+            blockNumber += 1
+        painter.end()
+    
     def setup_completions(self):
 
         self.completion_words = []
@@ -130,11 +261,22 @@ class Editor(QWidget):
 
     def setup_layout(self):
 
-        self.container = QWidget()
-        self.layout = QVBoxLayout(self.container)
-        self.layout.addWidget(self.text_edit)
-        self.container.setLayout(self.layout)
-        self.setLayout(self.layout)
+        # self.container = QWidget()
+        # self.layout = QVBoxLayout(self.container)
+        # self.layout.setContentsMargins(0, 0, 0, 0)
+        # self.layout.addWidget(self.text_edit)
+        # self.container.setLayout(self.layout)
+        # self.setLayout(self.layout)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        # embed line number area + text editor horizontally
+        layout.addWidget(self.lineNumberArea)
+        layout.addWidget(self.text_edit)
+        self.layout = layout
+        self.setLayout(layout)
+
 
     def show_hover(self):
        
@@ -396,7 +538,7 @@ class Editor(QWidget):
         cursor.insertText('\n'.join(new_lines))
         cursor.endEditBlock()
         self.text_edit.setTextCursor(cursor)
-      
+
 class Completion_Popup(QListWidget):
     def __init__(self, parent=None):
 
@@ -433,7 +575,9 @@ class Completion_Popup(QListWidget):
 
         cursor = self.parent.text_edit.cursorRect()
         cursor_global_coordinates = self.parent.text_edit.mapToGlobal(cursor.bottomLeft())
-        cursor_local_coordinates = self.parent.container.mapFromGlobal(cursor_global_coordinates)
+        # cursor_local_coordinates = self.parent.container.mapFromGlobal(cursor_global_coordinates)
+        container = getattr(self.parent, "container", self.parent)
+        cursor_local_coordinates = container.mapFromGlobal(cursor_global_coordinates)
         self.move(cursor_local_coordinates.x(), cursor_local_coordinates.y() + 5)
 
         cursor = self.parent.text_edit.textCursor()
