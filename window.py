@@ -16,6 +16,7 @@ from App.Widgets.FindReplaceDialog import FindDialog
 from App.Widgets.FindReplaceDialog import ReplaceDialog
 
 from App.Widgets.TerminalWidget import TerminalWidget
+from App.Widgets.StatusBar import StatusBar
 
 
 class Ui_MainWindow(QtCore.QObject):
@@ -978,6 +979,14 @@ class Ui_MainWindow(QtCore.QObject):
 
         self.gridLayout.addWidget(self.terminal_splitter, 7, 0, 1, 2)
 
+        # Status Bar at the bottom
+        self.status_bar = StatusBar()
+        self.gridLayout.addWidget(self.status_bar, 8, 0, 1, 2)
+        
+        # Connect editor signals to status bar
+        self.plainTextEdit.cursorPositionChanged.connect(self.status_bar.update_cursor_position)
+        self.plainTextEdit.selectionChanged.connect(self.status_bar.update_selection_info)
+
         # Creez un label pentru root folder
         self.root_folder_label = QtWidgets.QLabel()
         self.root_folder_label.setStyleSheet(
@@ -1093,6 +1102,9 @@ class Ui_MainWindow(QtCore.QObject):
             index = self.file_tab_bar.opened_files.index(file_path)
             self.file_tab_bar.tab_switch(index)
         self.highlight_in_explorer(file_path)
+        
+        # Update status bar with file info
+        self.update_status_bar_for_file(file_path, content)
 
     def handle_save_file(self):
         """Handle the Save File action."""
@@ -1387,6 +1399,40 @@ class Ui_MainWindow(QtCore.QObject):
         # print(f"[DEBUG] Tab {index} clicked!")
         # Sterg orice workaround care forta saved=True sau update_tab_saved_indicator aici
         # Las doar logica de comparatie de continut sa decida dot-ul
+        
+    def update_status_bar_for_file(self, file_path, content=None):
+        """Update the status bar with information about the current file."""
+        if not hasattr(self, 'status_bar'):
+            return
+            
+        # Update language mode based on file extension
+        self.status_bar.detect_language_from_file(file_path)
+            
+        # Update file status
+        if file_path:
+            file_name = os.path.basename(file_path)
+            self.status_bar.update_file_status(f"Opened: {file_name}")
+        else:
+            self.status_bar.update_file_status("New File")
+            
+    def reconnect_status_bar_signals(self):
+        """Reconnect status bar signals to the current editor."""
+        if not hasattr(self, 'status_bar'):
+            return
+            
+        # Connect editor signals to status bar
+        try:
+            self.plainTextEdit.cursorPositionChanged.disconnect()
+            self.plainTextEdit.selectionChanged.disconnect()
+        except:
+            pass
+            
+        self.plainTextEdit.cursorPositionChanged.connect(self.status_bar.update_cursor_position)
+        self.plainTextEdit.selectionChanged.connect(self.status_bar.update_selection_info)
+        
+        # Emit initial cursor position
+        if hasattr(self.plainTextEdit, 'text_edit'):
+            self.plainTextEdit.text_edit.emit_cursor_position()
 
     def show_settings_dialog(self, MainWindow):
         self.settings_dialogue = SettingsDialog(MainWindow, self.plainTextEdit)

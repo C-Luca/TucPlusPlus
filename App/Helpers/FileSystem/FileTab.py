@@ -285,6 +285,14 @@ class File_Tab_Bar(QTabBar):
             self.ui.plainTextEdit.switch_text_edit(self.editors[index])
             self.setCurrentIndex(index)
             self.editors[index].tab_index = index
+            
+            # Update status bar when switching tabs
+            file_path = self.opened_files[index] if index < len(self.opened_files) else None
+            if hasattr(self.ui, 'update_status_bar_for_file'):
+                content = self.editors[index].toPlainText() if index in self.editors else None
+                self.ui.update_status_bar_for_file(file_path, content)
+            if hasattr(self.ui, 'reconnect_status_bar_signals'):
+                self.ui.reconnect_status_bar_signals()
 
     def mousePressEvent(self, event):
         super().mousePressEvent(event)

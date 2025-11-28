@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import  QApplication, QPlainTextEdit, QWidget, QVBoxLayout, QListWidget, QToolTip, QShortcut
+from PyQt5.QtWidgets import  QApplication, QPlainTextEdit, QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QToolTip, QShortcut
 from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QEvent
 from PyQt5.QtGui import QTextCursor
 from PyQt5.QtGui import QKeySequence
@@ -8,6 +8,7 @@ from Utils.LSP import requests, logger
 from Utils.LSP.LspProcess import LspProcess
 from Highlighter.highlighter import cPlusPlusHighlighter
 from Utils.Styles.Utils import EDITOR_STYLE,COMPLETION_POPUP_STYLE, EDITOR_FONT_SIZE
+from App.Widgets.LineNumberWidget import LineNumberWidget
 
 
 Log = logger.Logger("lsp.log")
@@ -15,6 +16,8 @@ Log = logger.Logger("lsp.log")
 class TextEditor(QPlainTextEdit):
     
     textChangedWithIndex = pyqtSignal(int)
+    cursorPositionChangedSignal = pyqtSignal(int, int)  # line, column
+    selectionChangedSignal = pyqtSignal(int)  # character count
     
     def __init__(self, file_path = None, tab_index=None):
         super().__init__()
@@ -24,7 +27,10 @@ class TextEditor(QPlainTextEdit):
         self.tab_index = tab_index
         self.ignore_text_changed = False
         self.textChanged.connect(self.handle_text_changed)  # Connect to textChanged signal
-
+        
+        # Connect cursor position change signal
+        self.cursorPositionChanged.connect(self.emit_cursor_position)
+        self.selectionChanged.connect(self.emit_selection_info)
 
         self.font_size = EDITOR_FONT_SIZE
         self.background_color = "#23272b"
@@ -59,6 +65,24 @@ class TextEditor(QPlainTextEdit):
         if e.key() != Qt.Key.Key_Down and e.key() != Qt.Key.Key_Up and e.key() != Qt.Key.Key_Right and e.key() != Qt.Key.Key_Left:
             self.up_to_date = False
 
+    def emit_cursor_position(self):
+        """Emit the current cursor position (line, column)."""
+        cursor = self.textCursor()
+        line = cursor.blockNumber() + 1  # 1-indexed
+        column = cursor.columnNumber() + 1  # 1-indexed
+        self.cursorPositionChangedSignal.emit(line, column)
+        
+    def emit_selection_info(self):
+        """Emit the number of characters selected."""
+        cursor = self.textCursor()
+        if cursor.hasSelection():
+            selected_text = cursor.selectedText()
+            # Count actual characters (replace paragraph separators)
+            char_count = len(selected_text.replace('\u2029', '\n'))
+            self.selectionChangedSignal.emit(char_count)
+        else:
+            self.selectionChangedSignal.emit(0)
+
     def apply_style(self):
         if self.font_size is not None:
             font = self.font()
@@ -82,6 +106,10 @@ class TextEditor(QPlainTextEdit):
         self.update()  # Refresh the editor to apply changes
  
 class Editor(QWidget):
+    
+    # Expose signals from text editor for external connections
+    cursorPositionChanged = pyqtSignal(int, int)  # line, column
+    selectionChanged = pyqtSignal(int)  # character count
 
     def __init__(self, text_edit = None):
         super().__init__()
@@ -93,13 +121,21 @@ class Editor(QWidget):
         self.text_edit = text_edit if text_edit else TextEditor()
 
         self.text_edit.setCursorWidth(0)  # Elimină linia de cursor
+        
+        # Line number widget
+        self.line_number_widget = None
 
         self.setup_layout()
+        self.setup_line_numbers()
         self.text_edit.keyPressEvent = self.keyPressEvent
         self.setup_lsp()
         self.setup_completions()
         self.setup_hover()
         self.set_highlighter()
+        
+        # Connect text editor signals to editor signals
+        self.text_edit.cursorPositionChangedSignal.connect(self.cursorPositionChanged.emit)
+        self.text_edit.selectionChangedSignal.connect(self.selectionChanged.emit)
 
     def setup_hover(self):
 
@@ -132,9 +168,23 @@ class Editor(QWidget):
 
         self.container = QWidget()
         self.layout = QVBoxLayout(self.container)
-        self.layout.addWidget(self.text_edit)
+        self.layout.setContentsMargins(0, 0, 0, 0)
+        self.layout.setSpacing(0)
+        
+        # Create horizontal layout for line numbers + editor
+        self.editor_h_layout = QHBoxLayout()
+        self.editor_h_layout.setContentsMargins(0, 0, 0, 0)
+        self.editor_h_layout.setSpacing(0)
+        
+        self.layout.addLayout(self.editor_h_layout)
         self.container.setLayout(self.layout)
         self.setLayout(self.layout)
+        
+    def setup_line_numbers(self):
+        """Setup the line number widget."""
+        self.line_number_widget = LineNumberWidget(self.text_edit)
+        self.editor_h_layout.addWidget(self.line_number_widget)
+        self.editor_h_layout.addWidget(self.text_edit)
 
     def show_hover(self):
        
@@ -261,13 +311,28 @@ class Editor(QWidget):
             return
         
         if self.text_edit is not None:
-            self.layout.removeWidget(self.text_edit)
+            self.editor_h_layout.removeWidget(self.text_edit)
             self.text_edit.hide()
+            # Remove old line number widget
+            if self.line_number_widget is not None:
+                self.editor_h_layout.removeWidget(self.line_number_widget)
+                self.line_number_widget.hide()
+                self.line_number_widget.deleteLater()
 
         textedit.ignore_text_changed = True
         self.text_edit = textedit
-        self.layout.addWidget(self.text_edit)
+        
+        # Setup new line number widget
+        self.line_number_widget = LineNumberWidget(self.text_edit)
+        self.editor_h_layout.addWidget(self.line_number_widget)
+        self.editor_h_layout.addWidget(self.text_edit)
+        
+        # Reconnect signals
+        self.text_edit.cursorPositionChangedSignal.connect(self.cursorPositionChanged.emit)
+        self.text_edit.selectionChangedSignal.connect(self.selectionChanged.emit)
+        
         self.text_edit.show()
+        self.line_number_widget.show()
         self.set_highlighter()
         self.Lsp.rewrite_temp_file()
         self.text_edit.keyPressEvent = self.keyPressEvent
@@ -286,6 +351,9 @@ class Editor(QWidget):
         self.text_edit.ignore_text_changed = False
     
         self.text_edit.apply_style()
+        
+        # Emit initial cursor position
+        self.text_edit.emit_cursor_position()
 
     def format_code(self):
         code = self.text_edit.toPlainText()
