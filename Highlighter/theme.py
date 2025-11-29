@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from PyQt5.QtGui import QColor
+from PyQt5.QtCore import QTimer
 from Highlighter.highlighter import Styles
 from Highlighter.color import Colors
 
@@ -220,25 +221,82 @@ class HighlighterThemeFactory:
         cls._themes[name.lower()] = theme_class
 
 class ThemeManager:
-    
     def __init__(self, highlighter):
         self.highlighter = highlighter
         self.current_theme = DefaultTheme()
-    
-    def set_theme(self, theme_name):
-        """Set the current theme"""
-        self.current_theme = HighlighterThemeFactory.create_theme(theme_name)
-        self.apply_theme()
-        self.highlighter.set_rules()
-        self.highlighter.rehighlight(all =True)
-    
-    def apply_theme(self):
-        """Apply the current theme colors to the highlighter"""
-        colors = self.current_theme.get_colors()
-        
 
-        # Update the highlighter's Styles dictionary
+    def set_theme(self, theme_name):
+        """Set the current theme (merge colors) and schedule rule refresh/rehighlight."""
+        self.current_theme = HighlighterThemeFactory.create_theme(theme_name)
+        # apply colors into highlighter.Styles
+        try:
+            self.apply_theme()
+        except Exception:
+            pass
+        # schedule rules/rehighlight so we don't block caller
+        try:
+            QTimer.singleShot(0, self._refresh_highlighter)
+        except Exception:
+            self._refresh_highlighter()
+
+    def _refresh_highlighter(self):
+        """Refresh highlighter rules and ask it to rehighlight."""
+        try:
+            # many highlighters provide set_rules() or equivalent builder
+            if hasattr(self.highlighter, "set_rules") and callable(self.highlighter.set_rules):
+                try:
+                    self.highlighter.set_rules()
+                except Exception:
+                    pass
+            # schedule rehighlight to avoid heavy synchronous work across many editors
+            try:
+                QTimer.singleShot(0, lambda: getattr(self.highlighter, "rehighlight", lambda: None)())
+            except Exception:
+                try:
+                    self.highlighter.rehighlight()
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
+    def apply_theme(self):
+        """
+        Merge the theme colors into the highlighter.Styles mapping.
+        Expected: theme.get_colors() returns mapping of style_key -> QColor.
+        We store the QColor directly into the module-level Styles so the highlighter
+        receives the same types it originally worked with.
+        """
+        try:
+            theme_name = getattr(self.current_theme, "get_name", lambda: self.current_theme.__class__.__name__)()
+        except Exception:
+            theme_name = self.current_theme.__class__.__name__
+
+        try:
+            colors = getattr(self.current_theme, "get_colors", lambda: {})() or {}
+        except Exception:
+            colors = {}
+
+        # Update the module-level Styles used by the highlighter
+        try:
+            import Highlighter.highlighter as hh
+            styles = getattr(hh, "Styles", {}) or {}
+        except Exception:
+            styles = {}
+
         for key, color in colors.items():
-                if key in Styles:
-                    Styles[key] = color
-    
+            try:
+                # store QColor directly so highlighter.setFormat receives correct type
+                styles[key] = color
+            except Exception:
+                pass
+
+        try:
+            hh.Styles = styles
+        except Exception:
+            try:
+                setattr(self.highlighter, "Styles", styles)
+            except Exception:
+                pass
+
+        applied_keys = list(colors.keys())[:8]
+
