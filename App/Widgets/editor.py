@@ -9,6 +9,7 @@ from Utils.LSP.LspProcess import LspProcess
 from Highlighter.highlighter import cPlusPlusHighlighter
 from Utils.Styles.Utils import EDITOR_STYLE,COMPLETION_POPUP_STYLE, EDITOR_FONT_SIZE
 from App.Widgets.LineNumberWidget import LineNumberWidget
+from Highlighter.theme import ThemeManager
 
 
 Log = logger.Logger("lsp.log")
@@ -204,6 +205,27 @@ class Editor(QWidget):
 
     def set_highlighter(self):
         self.highlighter = cPlusPlusHighlighter(self, self.text_edit.document())
+        try:
+            self.theme_manager = ThemeManager(self.highlighter)
+            # prefer persisted theme, fallback to monokai
+            from PyQt5 import QtCore
+            settings = QtCore.QSettings("Tuc", "CppIDE")
+            theme = settings.value("theme", "monokai")
+            self.theme_manager.set_theme(theme)
+        except Exception as e:
+            Log.log(f"Theme apply failed: {e}")
+
+    def apply_theme(self, theme_name):
+        """Public: apply theme to this editor and persist choice."""
+        try:
+            if not hasattr(self, "theme_manager") or self.theme_manager is None:
+                self.theme_manager = ThemeManager(self.highlighter)
+            self.theme_manager.set_theme(theme_name)
+            from PyQt5 import QtCore
+            settings = QtCore.QSettings("Tuc", "CppIDE")
+            settings.setValue("theme", theme_name)
+        except Exception as e:
+            Log.log(f"Failed to apply theme '{theme_name}': {e}")
 
     def eventFilter(self, source, event):
         if source == self.text_edit.viewport() :

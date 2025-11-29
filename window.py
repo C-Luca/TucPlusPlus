@@ -17,6 +17,7 @@ from App.Widgets.FindReplaceDialog import ReplaceDialog
 
 from App.Widgets.TerminalWidget import TerminalWidget
 from App.Widgets.StatusBar import StatusBar
+from Highlighter.theme import HighlighterThemeFactory
 
 
 class Ui_MainWindow(QtCore.QObject):
@@ -254,6 +255,36 @@ class Ui_MainWindow(QtCore.QObject):
                     view_menu.addSeparator()
                     view_menu.addAction("Zoom In", lambda: editor.Utility_Functions.zoom_in(self.plainTextEdit))
                     view_menu.addAction("Zoom Out", lambda: editor.Utility_Functions.zoom_out(self.plainTextEdit))
+                
+                try:
+                    parent_widget = getattr(self, 'centralwidget', None)
+                    themes_menu = QtWidgets.QMenu("Themes", view_menu)
+                    # safe call to factory
+                    get_themes = getattr(HighlighterThemeFactory, "get_available_themes", None)
+                    themes = []
+                    if callable(get_themes):
+                        try:
+                            themes = get_themes()
+                        except Exception as e:
+                            print("Error getting themes:", e)
+
+                    if not themes:
+                        no_action = QtWidgets.QAction("No themes available", parent_widget)
+                        no_action.setEnabled(False)
+                        themes_menu.addAction(no_action)
+                    else:
+                        for theme_name in themes:
+                            display_name = theme_name.replace('_', ' ').title()
+                            action = QtWidgets.QAction(display_name, parent_widget)
+                            # capture theme_name and call apply
+                            action.triggered.connect(lambda checked, tn=theme_name: self.apply_theme_to_editor(tn))
+                            themes_menu.addAction(action)
+                    
+                    themes_menu.setStyleSheet(self.menu_style)
+                    view_menu.addMenu(themes_menu)
+                except Exception:
+                    pass
+
                 view_menu.setStyleSheet(self.menu_style)
                 button.setMenu(view_menu)
             elif button.objectName() == "Code":
@@ -461,6 +492,36 @@ class Ui_MainWindow(QtCore.QObject):
                     view_menu.addSeparator()
                     view_menu.addAction("Zoom In", lambda: editor.Utility_Functions.zoom_in(self.plainTextEdit))
                     view_menu.addAction("Zoom Out", lambda: editor.Utility_Functions.zoom_out(self.plainTextEdit))
+                
+                try:
+                    parent_widget = getattr(self, 'centralwidget', None)
+                    themes_menu = QtWidgets.QMenu("Themes", view_menu)
+                    # safe call to factory
+                    get_themes = getattr(HighlighterThemeFactory, "get_available_themes", None)
+                    themes = []
+                    if callable(get_themes):
+                        try:
+                            themes = get_themes()
+                        except Exception as e:
+                            print("Error getting themes:", e)
+
+                    if not themes:
+                        no_action = QtWidgets.QAction("No themes available", parent_widget)
+                        no_action.setEnabled(False)
+                        themes_menu.addAction(no_action)
+                    else:
+                        for theme_name in themes:
+                            display_name = theme_name.replace('_', ' ').title()
+                            action = QtWidgets.QAction(display_name, parent_widget)
+                            # capture theme_name and call apply
+                            action.triggered.connect(lambda checked, tn=theme_name: self.apply_theme_to_editor(tn))
+                            themes_menu.addAction(action)
+                    
+                    themes_menu.setStyleSheet(self.menu_style)
+                    view_menu.addMenu(themes_menu)
+                except Exception:
+                    pass
+
                 view_menu.setStyleSheet(self.menu_style)
                 button.setMenu(view_menu)
             elif button.objectName() == "Code":
@@ -476,37 +537,6 @@ class Ui_MainWindow(QtCore.QObject):
                 tools_menu.addAction("Settings", lambda: self.show_settings_dialog(MainWindow=self.centralwidget.window()))
                 tools_menu.addAction("Configure Shortcuts", lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None) 
                 tools_menu.setStyleSheet(self.menu_style)
-
-                #Version control submenu (Git)
-                vc_menu = QtWidgets.QMenu("Version Control", tools_menu)
-                # use a valid parent widget instead of undefined MainWindow
-                parent_widget = getattr(self, "centralwidget", None)
-                action_git_status = QtWidgets.QAction("Git Status", parent_widget)
-                action_git_pull = QtWidgets.QAction("Git Pull", parent_widget)
-                action_git_push = QtWidgets.QAction("Git Push", parent_widget)
-                action_git_commit_push = QtWidgets.QAction("Git Commit & Push", parent_widget)
-                #action_git_branches = QtWidgets.QAction("List Branches", parent_widget)
-                action_git_select_branch = QtWidgets.QAction("Select Branch", parent_widget)
-
-                action_git_status.triggered.connect(lambda: self.git_manager.status())
-                action_git_pull.triggered.connect(lambda: self.git_manager.pull())
-                action_git_push.triggered.connect(lambda: self.git_manager.push())
-                action_git_commit_push.triggered.connect(lambda: self.git_manager.commit_and_push())
-                #action_git_branches.triggered.connect(lambda: self.git_manager.list_branches())
-                action_git_select_branch.triggered.connect(lambda: self.git_manager.show_branch_selector())
-
-                vc_menu.addAction(action_git_status)
-                vc_menu.addAction(action_git_pull)
-                vc_menu.addAction(action_git_push)
-                vc_menu.addAction(action_git_commit_push)
-                #vc_menu.addAction(action_git_branches)
-                vc_menu.addAction(action_git_select_branch)
-
-                vc_menu.setStyleSheet(self.menu_style)
-            
-
-                tools_menu.addMenu(vc_menu)
-
                 button.setMenu(tools_menu)
             # Add more menus for "Navigate", "Window", "Help" as needed
             # For "Logo", you might want a different action, like showing an about dialog.
@@ -1034,6 +1064,59 @@ class Ui_MainWindow(QtCore.QObject):
             self.sidebar_container.hide()
         else:
             self.sidebar_container.show()
+    
+    def apply_theme_to_editor(self, theme_name):
+        """Apply the selected theme to editor instances (file_tab_bar.editors, plainTextEdit, document_stack)."""
+        try:
+            applied = False
+
+            def schedule_apply(w):
+                nonlocal applied
+                if not w:
+                    return
+                # prefer editor.apply_theme (handles persistence + init)
+                if hasattr(w, "apply_theme") and callable(getattr(w, "apply_theme")):
+                    QtCore.QTimer.singleShot(0, lambda wn=w: wn.apply_theme(theme_name))
+                    applied = True
+                    return
+                # fallback to theme_manager
+                if hasattr(w, "theme_manager") and getattr(w, "theme_manager", None):
+                    QtCore.QTimer.singleShot(0, lambda wn=w: wn.theme_manager.set_theme(theme_name))
+                    applied = True
+                    return
+                # last resort: ensure highlighter exists then apply
+                if hasattr(w, "set_highlighter") and callable(getattr(w, "set_highlighter")):
+                    try:
+                        QtCore.QTimer.singleShot(0, lambda wn=w: (wn.set_highlighter(), getattr(wn, "theme_manager", None) and wn.theme_manager.set_theme(theme_name)))
+                        applied = True
+                    except Exception:
+                        pass
+
+            # 1) try File_Tab_Bar.editors (explicit storage of tab editors)
+            ftb = getattr(self, "file_tab_bar", None)
+            if ftb and hasattr(ftb, "editors"):
+                try:
+                    for editor_widget in list(ftb.editors.values()):
+                        schedule_apply(editor_widget)
+                except Exception:
+                    pass
+
+            # 2) main plainTextEdit / editor host
+            schedule_apply(getattr(self, "plainTextEdit", None))
+
+            # 3) widgets in document_stack (if used)
+            ds = getattr(self, "document_stack", None)
+            if ds:
+                try:
+                    for i in range(ds.count()):
+                        schedule_apply(ds.widget(i))
+                except Exception:
+                    pass
+
+            if not applied:
+                QMessageBox.information(self.centralwidget, "Theme", f"No editor instances found to apply theme '{theme_name}'.")
+        except Exception as e:
+            QMessageBox.warning(self.centralwidget, "Theme Error", f"Failed to apply theme: {e}")
    
     def handle_new_file(self):
         # Deschide dialogul Save As
@@ -1445,8 +1528,6 @@ class Ui_MainWindow(QtCore.QObject):
             self.tab_widget.hide()
         else:
             self.tab_widget.show()
-        self.tab_widget.setCurrentIndex(0)
-
 class CustomInputDialog(QDialog):
     def __init__(self, title, label_text, parent=None):
         super().__init__(parent)
