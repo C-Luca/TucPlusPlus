@@ -78,6 +78,10 @@ class Code_Runner:
         base_path = os.path.dirname(os.path.abspath(sys.argv[0]))
         toolchain_bin = os.path.join(base_path, 'mingw64', 'bin')
         compiler_exe = os.path.join(toolchain_bin, 'g++.exe') 
+        gcc_path = os.path.join(base_path, 'mingw64', 'libexec', 'gcc', 'x86_64-w64-mingw32', '15.2.0')
+
+
+
         if COMPILER_EXE != "":  
             compiler_exe = COMPILER_EXE
 
@@ -91,7 +95,13 @@ class Code_Runner:
 
         
         env = os.environ.copy()
-        env["PATH"] = toolchain_bin + os.pathsep + env["PATH"]
+        env["PATH"] = (
+            toolchain_bin
+            + os.pathsep
+            + gcc_path
+            + os.pathsep
+            # + env["PATH"]
+        )
 
         
 
