@@ -138,6 +138,13 @@ class Editor(QWidget):
         self.text_edit.cursorPositionChangedSignal.connect(self.cursorPositionChanged.emit)
         self.text_edit.selectionChangedSignal.connect(self.selectionChanged.emit)
 
+
+
+    def get_document_symbol_request(self):
+        print("Getting document symbols...")
+        response = self.Lsp.get_document_symbols()
+        print(response)
+
     def setup_hover(self):
 
         self.text_edit.setAttribute(Qt.WA_Hover, True)
@@ -259,6 +266,9 @@ class Editor(QWidget):
         QToolTip.showText(self.text_edit.mapToGlobal(self.last_hover), hover_text, self.text_edit)
 
     def keyPressEvent(self, event):
+
+        if event.key() == Qt.Key_Alt:
+            self.get_document_symbol_request()
 
         if event.key() != Qt.Key.Key_Down and event.key() != Qt.Key.Key_Up and event.key() != Qt.Key.Key_Right and event.key() != Qt.Key.Key_Left:
             self.Lsp.text_change()
@@ -572,9 +582,9 @@ class Utility_Functions:
     def select_all(editor):
         editor.text_edit.selectAll()
 
-if __name__ == "__main__":
+# if __name__ == "__main__":
 
-
+def main():
 
     app = QApplication(sys.argv)
 
