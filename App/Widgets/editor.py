@@ -29,6 +29,9 @@ class TextEditor(QPlainTextEdit):
         self.ignore_text_changed = False
         self.textChanged.connect(self.handle_text_changed)  # Connect to textChanged signal
         
+        self.fold_starts = {}   # start_line → end_line
+        self.fold_states = {}   # start_line → True/False
+  
         # Connect cursor position change signal
         self.cursorPositionChanged.connect(self.emit_cursor_position)
         self.selectionChanged.connect(self.emit_selection_info)
@@ -44,6 +47,29 @@ class TextEditor(QPlainTextEdit):
         self.saved = False  # Mark as unsaved when text changes
         if self.tab_index is not None:
             self.textChangedWithIndex.emit(self.tab_index)
+
+    def get_line_from_y(self, y):
+        """
+        Convert a Y coordinate (from mouse click) to a block number.
+        """
+        block = self.firstVisibleBlock()
+        block_number = block.blockNumber()
+
+        top = int(self.blockBoundingGeometry(block)
+                    .translated(self.contentOffset()).top())
+        bottom = top + int(self.blockBoundingRect(block).height())
+
+        # Walk through blocks until we find the one containing Y
+        while block.isValid():
+            if top <= y <= bottom:
+                return block_number
+
+            block = block.next()
+            top = bottom
+            bottom = top + int(self.blockBoundingRect(block).height())
+            block_number += 1
+
+        return None  # click is outside visible blocks
 
     def readContent(self):
         if self.file_path and os.path.exists(self.file_path):
@@ -257,6 +283,36 @@ class Editor(QWidget):
 
     def showHover(self, hover_text):
         QToolTip.showText(self.text_edit.mapToGlobal(self.last_hover), hover_text, self.text_edit)
+
+    def fold_region(self, start_line, end_line):
+        """Hide blocks from start_line+1 to end_line."""
+        block = self.document().findBlockByNumber(start_line)
+
+        # move to the next line (the body)
+        block = block.next()
+
+        for line in range(start_line + 1, end_line + 1):
+            if not block.isValid():
+                break
+            block.setVisible(False)
+            block = block.next()
+
+        self.viewport().update()
+
+    def unfold_region(self, start_line, end_line):
+        """Show blocks from start_line+1 to end_line."""
+        block = self.document().findBlockByNumber(start_line).next()
+
+        for line in range(start_line + 1, end_line + 1):
+            if not block.isValid():
+                break
+            block.setVisible(True)
+            block = block.next()
+
+        self.viewport().update()
+
+
+
 
     def keyPressEvent(self, event):
 
@@ -587,6 +643,8 @@ if __name__ == "__main__":
     editor.showMaximized()
     editor.show()
 
+    editor.fold_starts = { 5: 12, 20: 40 }
+    editor.fold_states = { 5: False, 20: False }
 
     shortcut = QShortcut(QKeySequence("Ctrl+Tab"), editor)
     shortcut.activated.connect(lambda: editor.switch_text_edit(texteditor2))

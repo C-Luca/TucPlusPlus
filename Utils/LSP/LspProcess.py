@@ -1,3 +1,4 @@
+import sys
 from PyQt5.QtCore import QProcess
 
 import tempfile, json
@@ -6,8 +7,10 @@ from Utils.LSP import requests, logger
 Log = logger.Logger("lsp.log")
 
 # FOR LINUX/MACOS USERS:
-LSP_PATH = "./mingw64/bin/clangd.exe" # for Linux can add path to normal clangd installation here or simply one clangd installation.
-
+LSP_PATH_LINUX = "/usr/bin/clangd-18"
+LSP_PATH_WIN = "./mingw64/bin/clangd.exe" # for Linux can add path to normal clangd installation here or simply one clangd installation.
+IS_WINDOWS = sys.platform.startswith('win')
+LSP_PATH= LSP_PATH_WIN if IS_WINDOWS else LSP_PATH_LINUX
 
 class Error:
     def __init__(self, line, column_start, column_end, message):
@@ -29,9 +32,7 @@ class LspProcess():
         self.version = 0
         self.temp_file_path = None
         self.temp_file_uri = None
-        #self.lsp_path = LSP_PATH
-        self.lsp_path = "/usr/bin/clangd-18" #calea pt linux
-
+        self.lsp_path = LSP_PATH
     def initialize_lsp(self):
         self.create_temporary_file()
 
