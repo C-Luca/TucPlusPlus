@@ -1,4 +1,7 @@
 
+from sympy import true
+
+
 class Requests:
 
     def __init__(self):
@@ -48,7 +51,10 @@ class Requests:
                             "willSave": False,
                             "willSaveWaitUntil": False,
                             "didSave": False
-                        }
+                        },
+                        "documentSymbol": {
+                            "hierarchicalDocumentSymbolSupport": True
+                        } 
                     }
                 }
             }
@@ -124,4 +130,14 @@ class Requests:
             }
         }
 
-  
+    def getDocumentSymbols(self, uri):
+        return {
+            "jsonrpc": self.jsonrpc,
+            "id": 3,
+            "method": "textDocument/documentSymbol",
+            "params": {
+                "textDocument": {
+                    "uri": uri
+                }
+            }
+        }
