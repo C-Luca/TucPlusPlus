@@ -10,6 +10,7 @@ from Highlighter.highlighter import cPlusPlusHighlighter
 from Utils.Styles.Utils import EDITOR_STYLE,COMPLETION_POPUP_STYLE, EDITOR_FONT_SIZE
 from App.Widgets.LineNumberWidget import LineNumberWidget
 from Highlighter.theme import ThemeManager
+from App.Widgets.InfoWidget import SymbolTree, VerticalCollapsibleWidget
 
 
 Log = logger.Logger("lsp.log")
@@ -134,11 +135,10 @@ class Editor(QWidget):
         self.setup_hover()
         self.set_highlighter()
         
+        
         # Connect text editor signals to editor signals
         self.text_edit.cursorPositionChangedSignal.connect(self.cursorPositionChanged.emit)
         self.text_edit.selectionChangedSignal.connect(self.selectionChanged.emit)
-
-
 
     def get_document_symbol_request(self):
         print("Getting document symbols...")
@@ -172,6 +172,7 @@ class Editor(QWidget):
         self.Lsp = LspProcess(self)
         self.Lsp.initialize_lsp()
 
+
     def setup_layout(self):
 
         self.container = QWidget()
@@ -188,12 +189,20 @@ class Editor(QWidget):
         self.container.setLayout(self.layout)
         self.setLayout(self.layout)
         
-    def setup_line_numbers(self):
-        """Setup the line number widget."""
-        self.line_number_widget = LineNumberWidget(self.text_edit)
-        self.editor_h_layout.addWidget(self.line_number_widget)
-        self.editor_h_layout.addWidget(self.text_edit)
+    def setup_line_numbers(self):        
+            self.line_number_widget = LineNumberWidget(self.text_edit)
+         
+            self.symbol_tree = SymbolTree()
+            self.side_panel = VerticalCollapsibleWidget( 
+                    content_widget=self.symbol_tree,
+                    editor=self
+            )
 
+            self.editor_h_layout.addWidget(self.line_number_widget) 
+            self.editor_h_layout.addWidget(self.text_edit, 1)       
+            self.editor_h_layout.addWidget(self.side_panel, 0)         
+
+            
     def show_hover(self):
        
 
