@@ -1,0 +1,461 @@
+{
+    "id": 3,
+    "jsonrpc": "2.0",
+    "result": [
+        {
+            "kind": 13,
+            "name": "using namespace std",
+            "range": {
+                "end": {
+                    "character": 19,
+                    "line": 2
+                },
+                "start": {
+                    "character": 0,
+                    "line": 2
+                }
+            },
+            "selectionRange": {
+                "end": {
+                    "character": 19,
+                    "line": 2
+                },
+                "start": {
+                    "character": 16,
+                    "line": 2
+                }
+            }
+        },
+        {
+            "children": [
+                {
+                    "detail": "int",
+                    "kind": 8,
+                    "name": "a",
+                    "range": {
+                        "end": {
+                            "character": 13,
+                            "line": 7
+                        },
+                        "start": {
+                            "character": 8,
+                            "line": 7
+                        }
+                    },
+                    "selectionRange": {
+                        "end": {
+                            "character": 13,
+                            "line": 7
+                        },
+                        "start": {
+                            "character": 12,
+                            "line": 7
+                        }
+                    }
+                },
+                {
+                    "detail": "int",
+                    "kind": 8,
+                    "name": "b",
+                    "range": {
+                        "end": {
+                            "character": 16,
+                            "line": 7
+                        },
+                        "start": {
+                            "character": 8,
+                            "line": 7
+                        }
+                    },
+                    "selectionRange": {
+                        "end": {
+                            "character": 16,
+                            "line": 7
+                        },
+                        "start": {
+                            "character": 15,
+                            "line": 7
+                        }
+                    }
+                },
+                {
+                    "children": [
+                        {
+                            "detail": "int",
+                            "kind": 8,
+                            "name": "x",
+                            "range": {
+                                "end": {
+                                    "character": 5,
+                                    "line": 10
+                                },
+                                "start": {
+                                    "character": 0,
+                                    "line": 10
+                                }
+                            },
+                            "selectionRange": {
+                                "end": {
+                                    "character": 5,
+                                    "line": 10
+                                },
+                                "start": {
+                                    "character": 4,
+                                    "line": 10
+                                }
+                            }
+                        },
+                        {
+                            "detail": "int",
+                            "kind": 8,
+                            "name": "y",
+                            "range": {
+                                "end": {
+                                    "character": 8,
+                                    "line": 10
+                                },
+                                "start": {
+                                    "character": 0,
+                                    "line": 10
+                                }
+                            },
+                            "selectionRange": {
+                                "end": {
+                                    "character": 8,
+                                    "line": 10
+                                },
+                                "start": {
+                                    "character": 7,
+                                    "line": 10
+                                }
+                            }
+                        }
+                    ],
+                    "detail": "struct",
+                    "kind": 5,
+                    "name": "s",
+                    "range": {
+                        "end": {
+                            "character": 2,
+                            "line": 11
+                        },
+                        "start": {
+                            "character": 1,
+                            "line": 8
+                        }
+                    },
+                    "selectionRange": {
+                        "end": {
+                            "character": 9,
+                            "line": 8
+                        },
+                        "start": {
+                            "character": 8,
+                            "line": 8
+                        }
+                    }
+                }
+            ],
+            "detail": "class",
+            "kind": 5,
+            "name": "c",
+            "range": {
+                "end": {
+                    "character": 1,
+                    "line": 12
+                },
+                "start": {
+                    "character": 0,
+                    "line": 5
+                }
+            },
+            "selectionRange": {
+                "end": {
+                    "character": 7,
+                    "line": 5
+                },
+                "start": {
+                    "character": 6,
+                    "line": 5
+                }
+            }
+        },
+        {
+            "detail": "int",
+            "kind": 13,
+            "name": "mmmm",
+            "range": {
+                "end": {
+                    "character": 8,
+                    "line": 14
+                },
+                "start": {
+                    "character": 0,
+                    "line": 14
+                }
+            },
+            "selectionRange": {
+                "end": {
+                    "character": 8,
+                    "line": 14
+                },
+                "start": {
+                    "character": 4,
+                    "line": 14
+                }
+            }
+        },
+        {
+            "children": [
+                {
+                    "detail": "int",
+                    "kind": 8,
+                    "name": "x1",
+                    "range": {
+                        "end": {
+                            "character": 9,
+                            "line": 18
+                        },
+                        "start": {
+                            "character": 3,
+                            "line": 18
+                        }
+                    },
+                    "selectionRange": {
+                        "end": {
+                            "character": 9,
+                            "line": 18
+                        },
+                        "start": {
+                            "character": 7,
+                            "line": 18
+                        }
+                    }
+                },
+                {
+                    "detail": "int",
+                    "kind": 8,
+                    "name": "x2",
+                    "range": {
+                        "end": {
+                            "character": 13,
+                            "line": 18
+                        },
+                        "start": {
+                            "character": 3,
+                            "line": 18
+                        }
+                    },
+                    "selectionRange": {
+                        "end": {
+                            "character": 13,
+                            "line": 18
+                        },
+                        "start": {
+                            "character": 11,
+                            "line": 18
+                        }
+                    }
+                },
+                {
+                    "detail": "int",
+                    "kind": 8,
+                    "name": "x3",
+                    "range": {
+                        "end": {
+                            "character": 17,
+                            "line": 18
+                        },
+                        "start": {
+                            "character": 3,
+                            "line": 18
+                        }
+                    },
+                    "selectionRange": {
+                        "end": {
+                            "character": 17,
+                            "line": 18
+                        },
+                        "start": {
+                            "character": 15,
+                            "line": 18
+                        }
+                    }
+                },
+                {
+                    "detail": "int",
+                    "kind": 8,
+                    "name": "m",
+                    "range": {
+                        "end": {
+                            "character": 8,
+                            "line": 19
+                        },
+                        "start": {
+                            "character": 3,
+                            "line": 19
+                        }
+                    },
+                    "selectionRange": {
+                        "end": {
+                            "character": 8,
+                            "line": 19
+                        },
+                        "start": {
+                            "character": 7,
+                            "line": 19
+                        }
+                    }
+                },
+                {
+                    "detail": "int",
+                    "kind": 8,
+                    "name": "n",
+                    "range": {
+                        "end": {
+                            "character": 11,
+                            "line": 19
+                        },
+                        "start": {
+                            "character": 3,
+                            "line": 19
+                        }
+                    },
+                    "selectionRange": {
+                        "end": {
+                            "character": 11,
+                            "line": 19
+                        },
+                        "start": {
+                            "character": 10,
+                            "line": 19
+                        }
+                    }
+                },
+                {
+                    "detail": "int (int, int)",
+                    "kind": 6,
+                    "name": "functie",
+                    "range": {
+                        "end": {
+                            "character": 2,
+                            "line": 24
+                        },
+                        "start": {
+                            "character": 3,
+                            "line": 21
+                        }
+                    },
+                    "selectionRange": {
+                        "end": {
+                            "character": 14,
+                            "line": 21
+                        },
+                        "start": {
+                            "character": 7,
+                            "line": 21
+                        }
+                    }
+                },
+                {
+                    "detail": "void ()",
+                    "kind": 6,
+                    "name": "functie2",
+                    "range": {
+                        "end": {
+                            "character": 4,
+                            "line": 30
+                        },
+                        "start": {
+                            "character": 3,
+                            "line": 26
+                        }
+                    },
+                    "selectionRange": {
+                        "end": {
+                            "character": 16,
+                            "line": 26
+                        },
+                        "start": {
+                            "character": 8,
+                            "line": 26
+                        }
+                    }
+                }
+            ],
+            "detail": "struct",
+            "kind": 5,
+            "name": "structura",
+            "range": {
+                "end": {
+                    "character": 1,
+                    "line": 32
+                },
+                "start": {
+                    "character": 0,
+                    "line": 16
+                }
+            },
+            "selectionRange": {
+                "end": {
+                    "character": 16,
+                    "line": 16
+                },
+                "start": {
+                    "character": 7,
+                    "line": 16
+                }
+            }
+        },
+        {
+            "detail": "int (int, int)",
+            "kind": 12,
+            "name": "functie",
+            "range": {
+                "end": {
+                    "character": 1,
+                    "line": 37
+                },
+                "start": {
+                    "character": 0,
+                    "line": 34
+                }
+            },
+            "selectionRange": {
+                "end": {
+                    "character": 11,
+                    "line": 34
+                },
+                "start": {
+                    "character": 4,
+                    "line": 34
+                }
+            }
+        },
+        {
+            "detail": "int ()",
+            "kind": 12,
+            "name": "main",
+            "range": {
+                "end": {
+                    "character": 1,
+                    "line": 45
+                },
+                "start": {
+                    "character": 0,
+                    "line": 39
+                }
+            },
+            "selectionRange": {
+                "end": {
+                    "character": 8,
+                    "line": 39
+                },
+                "start": {
+                    "character": 4,
+                    "line": 39
+                }
+            }
+        }
+    ]
+}

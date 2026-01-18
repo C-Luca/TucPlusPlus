@@ -22,7 +22,7 @@ class Error:
 
 class LspProcess():
 
-    def __init__(self, editor):
+    def __init__(self, editor ):
         self.editor = editor
         self.text_edit = editor.text_edit
         self.lsp_process = None
@@ -138,9 +138,53 @@ class LspProcess():
                 case 2:
                     Log.logger.info("Received hover response.")
                     self.handle_hover(message)
+                case 3:
+                    self.handle_document_symbols(message)
                 case default:
                     Log.logger.warning(f"Unhandled message ID: {message['id']}")
 
+    def get_kind(self, kind, detail):
+        if kind in (5, 23):
+            return detail or "struct"
+        if kind == 6:
+            return  detail or "method"
+        if kind == 8:
+            return  detail or "field"
+        if kind == 12:
+            return  detail or "function"
+        if kind == 13:
+            return detail or "using"
+        return  detail or "symbol"
+
+    def add_symbol(self, tree, parent_item, symbol):
+        kind = symbol.get("kind")
+        name = symbol.get("name", "")
+        detail = symbol.get("detail", "")
+
+        # Decide where to insert
+        if parent_item is None:
+            item = tree.add_top_level(name, self.get_kind(kind, detail))
+        else:
+            item = tree.add_child(parent_item, name, self.get_kind(kind, detail))
+
+        # Expand structs/classes 
+        if kind in (5, 23):  
+            item.setExpanded(True)
+
+        for child in symbol.get("children", []):
+            self.add_symbol(tree, item, child)
+
+
+    def handle_document_symbols(self, message):
+        tree = self.editor.side_panel.content_widget
+        tree.clear_symbols()
+
+        results = message.get("result", [])
+
+        for symbol in results:
+            self.add_symbol(tree, None, symbol)
+
+        tree.adjust_tree_width()
 
     def handle_diagnostics(self, message):  
         # return

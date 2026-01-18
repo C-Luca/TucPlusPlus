@@ -678,11 +678,18 @@ class Ui_MainWindow(QtCore.QObject):
         self.buttons[19].clicked.connect(lambda: self.show_find_dialog())  # Find button -> deschide dialogul de find
         self.buttons[21].setText("Zoom In")
         self.buttons[22].setText("Zoom Out")
-        self.buttons[21].clicked.connect(lambda: editor.Utility_Functions.zoom_in(self.plainTextEdit))
-        self.buttons[22].clicked.connect(lambda: editor.Utility_Functions.zoom_out(self.plainTextEdit))
+        self.buttons[21].clicked.connect(self.zoomIn)
+        self.buttons[22].clicked.connect(self.zoomOut)
 
         # # și legi semnalele de care ai nevoie
         # self.buttons[17].clicked.connect(self.code_runner.abort_run)
+
+    def zoomIn(self):
+        editor.Utility_Functions.zoom_in(self.plainTextEdit)
+
+        
+    def zoomOut(self):
+        editor.Utility_Functions.zoom_out(self.plainTextEdit)
 
     def toggle_ai_chatbot_tab(self):
         ai_chatbot_tab_index = -1
