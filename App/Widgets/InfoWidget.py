@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import  QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QToolTip, QShortcut, QToolButton, QSizePolicy
+from PyQt5.QtWidgets import  QWidget, QVBoxLayout, QHBoxLayout, QToolButton, QSizePolicy
 from PyQt5.QtWidgets import QTreeWidget, QTreeWidgetItem, QHeaderView
 from PyQt5.QtWidgets import QTreeWidget, QTreeWidgetItem, QHeaderView
 from PyQt5.QtCore import Qt
@@ -59,18 +59,19 @@ class SymbolTree(QTreeWidget):
         self.adjust_tree_width() 
         return item
 
+    def clear_symbols(self):
+        self.clear()
+        self.adjust_tree_width()
+
+
     def adjust_tree_width(self):
         self.header().resizeSections(QHeaderView.ResizeToContents)
         
         total_width = 0
         for i in range(self.columnCount()):
             total_width += self.columnWidth(i)
-        
         total_width += 25 
         
-        self.setMinimumWidth(total_width)
-        self.setMaximumWidth(total_width)
-
 class VerticalCollapsibleWidget(QWidget):
 
     def __init__(self, content_widget=None, editor = None):
@@ -100,7 +101,10 @@ class VerticalCollapsibleWidget(QWidget):
         self.content = QWidget()
         self.content.setVisible(True)
         
-        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
+        # self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
+        # self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
+        # self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+
         self.content_widget = content_widget
         self.setup_content_widget()
         
@@ -140,3 +144,4 @@ class VerticalCollapsibleWidget(QWidget):
 
     def refreshInfo(self, checked = False):
         self.editor.get_document_symbol_request()
+        print("Refreshed Info")

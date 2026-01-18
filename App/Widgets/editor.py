@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import  QApplication, QPlainTextEdit, QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QToolTip, QShortcut
+from PyQt5.QtWidgets import  QApplication, QPlainTextEdit, QWidget, QVBoxLayout, QListWidget, QToolTip, QShortcut, QSplitter, QSizePolicy
 from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QEvent
 from PyQt5.QtGui import QTextCursor
 from PyQt5.QtGui import QKeySequence
@@ -142,8 +142,7 @@ class Editor(QWidget):
 
     def get_document_symbol_request(self):
         print("Getting document symbols...")
-        response = self.Lsp.get_document_symbols()
-        print(response)
+        self.Lsp.get_document_symbols()
 
     def setup_hover(self):
 
@@ -172,37 +171,38 @@ class Editor(QWidget):
         self.Lsp = LspProcess(self)
         self.Lsp.initialize_lsp()
 
-
     def setup_layout(self):
-
         self.container = QWidget()
         self.layout = QVBoxLayout(self.container)
         self.layout.setContentsMargins(0, 0, 0, 0)
         self.layout.setSpacing(0)
-        
-        # Create horizontal layout for line numbers + editor
-        self.editor_h_layout = QHBoxLayout()
-        self.editor_h_layout.setContentsMargins(0, 0, 0, 0)
-        self.editor_h_layout.setSpacing(0)
-        
-        self.layout.addLayout(self.editor_h_layout)
+
+        self.editor_splitter = QSplitter(Qt.Horizontal)
+
+        self.layout.addWidget(self.editor_splitter)
+
         self.container.setLayout(self.layout)
         self.setLayout(self.layout)
-        
-    def setup_line_numbers(self):        
-            self.line_number_widget = LineNumberWidget(self.text_edit)
-         
-            self.symbol_tree = SymbolTree()
-            self.side_panel = VerticalCollapsibleWidget( 
-                    content_widget=self.symbol_tree,
-                    editor=self
-            )
 
-            self.editor_h_layout.addWidget(self.line_number_widget) 
-            self.editor_h_layout.addWidget(self.text_edit, 1)       
-            self.editor_h_layout.addWidget(self.side_panel, 0)         
+    def setup_line_numbers(self):
+        self.line_number_widget = LineNumberWidget(self.text_edit)
 
-            
+        self.symbol_tree = SymbolTree()
+        self.side_panel = VerticalCollapsibleWidget(
+            content_widget=self.symbol_tree,
+            editor=self
+        )
+
+        self.line_number_widget.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
+        self.text_edit.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.side_panel.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
+
+        self.editor_splitter.addWidget(self.line_number_widget)
+        self.editor_splitter.addWidget(self.text_edit)
+        self.editor_splitter.addWidget(self.side_panel)
+
+        self.editor_splitter.setSizes([50, 800, 20])  
+
     def show_hover(self):
        
 
@@ -352,11 +352,12 @@ class Editor(QWidget):
             return
         
         if self.text_edit is not None:
-            self.editor_h_layout.removeWidget(self.text_edit)
+            # Remove old editor from splitter
+            self.editor_splitter.widget(1).setParent(None)  # assumes editor is 2nd widget
             self.text_edit.hide()
-            # Remove old line number widget
+
             if self.line_number_widget is not None:
-                self.editor_h_layout.removeWidget(self.line_number_widget)
+                self.editor_splitter.widget(0).setParent(None)  # line number widget is first
                 self.line_number_widget.hide()
                 self.line_number_widget.deleteLater()
 
@@ -364,9 +365,9 @@ class Editor(QWidget):
         self.text_edit = textedit
         
         # Setup new line number widget
-        self.line_number_widget = LineNumberWidget(self.text_edit)
-        self.editor_h_layout.addWidget(self.line_number_widget)
-        self.editor_h_layout.addWidget(self.text_edit)
+        self.line_number_widget = LineNumberWidget(textedit)
+        self.editor_splitter.insertWidget(0, self.line_number_widget)
+        self.editor_splitter.insertWidget(1, textedit)
         
         # Reconnect signals
         self.text_edit.cursorPositionChangedSignal.connect(self.cursorPositionChanged.emit)

@@ -135,11 +135,14 @@ def intialize_shortcuts(ui):
     shortcut_manager.add_shortcut("Save File", "Ctrl+S", ui.handle_save_file)
     shortcut_manager.add_shortcut("Save File As", "Ctrl+Shift+S", ui.handle_save_file_as)
     shortcut_manager.add_shortcut("Open Folder", "Ctrl+K", ui.handle_open_folder)
-    shortcut_manager.add_shortcut("Toggle Explorer", "Ctrl+B", ui.toggle_sidebar) # Added Toggle Explorer shortcut
+    shortcut_manager.add_shortcut("Toggle Explorer", "Ctrl+B", ui.toggle_sidebar)
     shortcut_manager.add_shortcut("Run Code", "F5", lambda: ui.run_code())
     shortcut_manager.add_shortcut("Comment line", "Ctrl+/", lambda: comment_line_or_selection(ui))
     shortcut_manager.add_shortcut("Find", "Ctrl+F", lambda: ui.show_find_dialog())
     shortcut_manager.add_shortcut("Replace", "Ctrl+H", lambda: ui.show_replace_dialog())
+    shortcut_manager.add_shortcut("Zoom in", "Ctrl+=", ui.zoomIn)
+    shortcut_manager.add_shortcut("Zoom out", "Ctrl+-",ui.zoomOut)
+    
     
     # Connect button 1 to open the shortcut settings dialog
     ui.buttons[0].setText("Shortcuts")
