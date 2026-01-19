@@ -39,6 +39,8 @@ class TextEditor(QPlainTextEdit):
         self.font_family = self.font().family()  # Get the default font family
         self.apply_style()
 
+
+
     def handle_text_changed(self):
         if self.ignore_text_changed:
             return
@@ -86,6 +88,13 @@ class TextEditor(QPlainTextEdit):
             self.selectionChangedSignal.emit(0)
 
     def apply_style(self):
+
+        self.setLineWrapMode(QPlainTextEdit.NoWrap)
+
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
+
         if self.font_size is not None:
             font = self.font()
             font.setPointSize(self.font_size)
@@ -107,6 +116,29 @@ class TextEditor(QPlainTextEdit):
         self.apply_style()
         self.update()  # Refresh the editor to apply changes
  
+    def move_cursor_to(self, line: int, column: int):
+        cursor = self.textCursor()
+        
+        line = max(1, line)
+        column = max(1, column)
+        
+        cursor.movePosition(cursor.Start)
+        
+        for _ in range(line - 1):
+            if not cursor.movePosition(cursor.Down):
+                break  
+        
+        cursor.movePosition(cursor.Right, cursor.MoveMode.MoveAnchor, column - 1)
+        
+        self.setTextCursor(cursor)
+        
+        block = cursor.block()
+        block_number = block.blockNumber()
+        scrollbar = self.verticalScrollBar()
+        scrollbar.setValue(block_number)
+
+
+
 class Editor(QWidget):
     
     # Expose signals from text editor for external connections
@@ -187,7 +219,7 @@ class Editor(QWidget):
     def setup_line_numbers(self):
         self.line_number_widget = LineNumberWidget(self.text_edit)
 
-        self.symbol_tree = SymbolTree()
+        self.symbol_tree = SymbolTree(self)
         self.side_panel = VerticalCollapsibleWidget(
             content_widget=self.symbol_tree,
             editor=self
@@ -277,7 +309,7 @@ class Editor(QWidget):
     def keyPressEvent(self, event):
 
         if event.key() == Qt.Key_Alt:
-            self.get_document_symbol_request()
+            self.text_edit.move_cursor_to(10, 1)
 
         if event.key() != Qt.Key.Key_Down and event.key() != Qt.Key.Key_Up and event.key() != Qt.Key.Key_Right and event.key() != Qt.Key.Key_Left:
             self.Lsp.text_change()
