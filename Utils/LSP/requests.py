@@ -141,3 +141,15 @@ class Requests:
                 }
             }
         }
+    
+    def getDocumentAST(self, uri):
+        return {
+            "jsonrpc": self.jsonrpc,
+            "id": 4,
+            "method": "textDocument/ast",
+            "params": {
+                "textDocument": {
+                    "uri": uri
+                }
+            }
+        }

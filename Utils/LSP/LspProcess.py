@@ -1,7 +1,8 @@
-from PyQt5.QtCore import QProcess
+from PyQt5.QtCore import QProcess, QThread, pyqtSignal
+import threading
 
 import tempfile, json
-from Utils.LSP import requests, logger
+from Utils.LSP import requests, logger, SymbolTreeParser
 
 Log = logger.Logger("lsp.log")
 
@@ -18,7 +19,6 @@ class Error:
 
     def __repr__(self):
         return f"Error(line={self.line}, column={self.column_start}, column_end = {self.column_end}, message={self.message})"
-
 
 class LspProcess():
 
@@ -139,7 +139,11 @@ class LspProcess():
                     Log.logger.info("Received hover response.")
                     self.handle_hover(message)
                 case 3:
+                    Log.logger.info(f"Received document symbols.")
                     self.handle_document_symbols(message)
+                case 4:
+                    Log.logger.info("Received ast clangd tree.")
+                    self.handle_ast_document(message)
                 case default:
                     Log.logger.warning(f"Unhandled message ID: {message['id']}")
 
@@ -185,6 +189,12 @@ class LspProcess():
             self.add_symbol(tree, None, symbol)
 
         tree.adjust_tree_width()
+
+    def handle_ast_document(self, message):
+        parser_thread = SymbolTreeParser.SymbolTreeParserThread(message)
+        parser_thread.start()
+        parser_thread.join()
+        self.editor.side_panel.content_widget.from_ast_parser(parser_thread.result)
 
     def handle_diagnostics(self, message):  
         # return
@@ -259,8 +269,11 @@ class LspProcess():
         self.sync_document()
 
     def get_document_symbols(self):
-        
-        request = requests.Requests().getDocumentSymbols(self.temp_file_uri)
+        request = requests.Requests().getDocumentAST(self.temp_file_uri)
+        self.send_request(request)
+
+    def get_document_ast(self):
+        request = requests.Requests().getDocumentAST(self.temp_file_uri)
         self.send_request(request)
 
 

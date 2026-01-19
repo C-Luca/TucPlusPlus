@@ -4,8 +4,8 @@ from PyQt5.QtWidgets import QTreeWidget, QTreeWidgetItem, QHeaderView
 from PyQt5.QtCore import Qt
 
 class SymbolTree(QTreeWidget):
-    def __init__(self, parent=None):
-        super().__init__(parent)
+    def __init__(self, editor = None):
+        super().__init__()
         
         self.setColumnCount(2)
         self.setHeaderLabels(["Symbol", "Type"])
@@ -17,6 +17,7 @@ class SymbolTree(QTreeWidget):
         self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Expanding)
         
         header = self.header()
+        self.editor = editor
        
        
         header.setSectionResizeMode(0, QHeaderView.ResizeToContents) 
@@ -41,28 +42,33 @@ class SymbolTree(QTreeWidget):
         self.itemExpanded.connect(self.adjust_tree_width)
         self.itemCollapsed.connect(self.adjust_tree_width)
 
-    def add_top_level(self, name, symbol_type):
+        self.itemClicked.connect(self.on_item_clicked)
+
+    def add_top_level(self, name, symbol_type, line = None, column = None):
         item = QTreeWidgetItem(self)
         item.setText(0, name)
         item.setText(1, symbol_type)
         item.setTextAlignment(1, Qt.AlignRight)
         
+        item.setData(0, Qt.UserRole, {"line": line, "column": column})
+
         self.adjust_tree_width() 
         return item
 
-    def add_child(self, parent_item, name, symbol_type):
+    def add_child(self, parent_item, name, symbol_type, line=None, column = None):
         item = QTreeWidgetItem(parent_item)
         item.setText(0, name)
         item.setText(1, symbol_type)
         item.setTextAlignment(1, Qt.AlignRight)
-        
+
+        item.setData(0, Qt.UserRole, {"line": line, "column": column})
+
         self.adjust_tree_width() 
         return item
 
     def clear_symbols(self):
         self.clear()
         self.adjust_tree_width()
-
 
     def adjust_tree_width(self):
         self.header().resizeSections(QHeaderView.ResizeToContents)
@@ -71,7 +77,34 @@ class SymbolTree(QTreeWidget):
         for i in range(self.columnCount()):
             total_width += self.columnWidth(i)
         total_width += 25 
-        
+
+    def add_symbol(self, parent_item, symbol):
+        name = symbol.get("name", "")
+        detail = symbol.get("detail", "")
+        line = symbol.get("line", "")
+        column = symbol.get("column", "")
+        if parent_item is None:
+            item = self.add_top_level(name, detail, line, column)
+        else:
+            item = self.add_child(parent_item, name, detail, line, column)
+        item.setExpanded(True)
+
+        for child in symbol.get("children", []):
+            self.add_symbol(item, child)
+            
+    def from_ast_parser(self, parserResult):
+        self.clear_symbols()
+        for symbol in parserResult:
+            self.add_symbol(None, symbol)
+
+    def on_item_clicked(self, item, column):
+        data = item.data(0, Qt.UserRole)
+        line = data.get("line")
+        column = data.get("column")
+        if line != "" and column != "":
+            self.editor.text_edit.move_cursor_to(line+1, column)
+
+
 class VerticalCollapsibleWidget(QWidget):
 
     def __init__(self, content_widget=None, editor = None):
