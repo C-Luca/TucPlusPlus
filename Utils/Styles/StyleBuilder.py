@@ -180,7 +180,6 @@ class QtStyleBuilder(StyleBuilder):
         return self
     
     def build(self, selector=""):
-        """Build the final Qt stylesheet string"""
         if not selector:
             selector = None
         

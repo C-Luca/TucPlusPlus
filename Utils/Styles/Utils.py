@@ -2,7 +2,6 @@
 from Utils.Styles.StyleBuilder import QtStyleBuilder
 
 def get_editor_style():
-    """Editor style using QtStyleBuilder"""
     return(QtStyleBuilder()
             .color("white")
             .border("1px", "solid", "#5c5f77")
@@ -11,13 +10,11 @@ def get_editor_style():
             .build())
 
 def get_main_window_style():
-    """Main window style using QtStyleBuilder"""
     return (QtStyleBuilder()
             .background_color("#344955")
             .build("QMainWindow"))
 
 def get_button_style():
-    """Function button style using QtStyleBuilder"""
     button_style = (QtStyleBuilder()
                    .color("#000")
                    .background_color("#344955")
@@ -44,14 +41,12 @@ def get_button_style():
     return button_style + "\n" + hover_style + "\n" + checked_style
 
 def get_grid_layout_style():
-    """Grid layout widget style using QtStyleBuilder"""
     return (QtStyleBuilder()
             .background_color("#344955")
             .color("#e0e0e0")
             .build("QWidget"))
 
 def get_placeholder_style():
-    """Placeholder style for labels and tree views using QtStyleBuilder"""
     label_style = (QtStyleBuilder()
                   .background_color("#344955")
                   .color("#78A083")
@@ -71,7 +66,6 @@ def get_placeholder_style():
     return label_style + "\n" + tree_style
 
 def get_menu_style():
-    """Menu style using QtStyleBuilder"""
     menu_style = (QtStyleBuilder()
                  .background_color("#344955")
                  .border("2px", "solid", "#78A083")
@@ -102,7 +96,6 @@ def get_menu_style():
     return menu_style + "\n" + item_style + "\n" + selected_style + "\n" + disabled_style
 
 def get_menu_button_style():
-    """Menu button style using QtStyleBuilder"""
     button_style = (QtStyleBuilder()
                    .background_color("#344955")
                    .color("#78A083")
@@ -138,7 +131,6 @@ def get_menu_button_style():
     return button_style + "\n" + hover_style + "\n" + checked_style + "\n" + indicator_style
 
 def get_small_menu_button_style():
-    """Small menu button style using QtStyleBuilder"""
     button_style = (QtStyleBuilder()
                    .background_color("#344955")
                    .color("#78A083")
@@ -169,7 +161,6 @@ def get_small_menu_button_style():
     return button_style + "\n" + hover_style + "\n" + checked_style + "\n" + indicator_style
 
 def get_standard_button_style():
-    """Standard button style using QtStyleBuilder"""
     return (QtStyleBuilder()
             .background_color("#5c5f77")
             .color("#ffffff")
@@ -183,7 +174,6 @@ def get_standard_button_style():
             .build("QPushButton"))
 
 def get_terminal_style():
-    """Terminal style using QtStyleBuilder"""
     return (QtStyleBuilder()
             .background_color("#181b1f")
             .color("#e0e0e0")
@@ -195,17 +185,12 @@ def get_terminal_style():
             .build("QPlainTextEdit"))
 
 def get_file_tab_style():
-    """File tab style using QtStyleBuilder - Complex style needs manual CSS"""
-    # Note: This style is complex with subcontrols, so we'll build parts with QtStyleBuilder
-    # and combine with manual CSS for subcontrols
     
     pane_style = (QtStyleBuilder()
                  .background_color("#23272b")
                  .border_top("2px", "solid", "#78A083")
                  .margin("0px 0px 0px 10px")
                  .build("QTabWidget::pane"))
-    
-    # Complex subcontrol styles that can't be easily built with our current builder
     manual_css = """
 QTabBar {
     margin-top: 8px;
@@ -258,14 +243,12 @@ QTabBar::close-button:hover {
     return pane_style + "\n" + manual_css
 
 def get_font_dropdown_style():
-    """Font dropdown style using QtStyleBuilder"""
     combo_style = (QtStyleBuilder()
                   .background_color("#282c34")
                   .color("#f8f8f2")
                   .border("1px", "solid", "#44475a")
                   .build("QFontComboBox"))
     
-    # Item view style (complex selector, needs manual CSS)
     item_view_css = """
     QFontComboBox QAbstractItemView {
         background-color: #232629;
@@ -278,7 +261,6 @@ def get_font_dropdown_style():
     return combo_style + "\n" + item_view_css
 
 def get_settings_style():
-    """Settings dialog style using QtStyleBuilder"""
     dialog_style = (QtStyleBuilder()
                    .background_color("#2e2f3e")
                    .color("#f8f8f2")
@@ -309,7 +291,6 @@ def get_settings_style():
     return dialog_style + "\n" + label_style + "\n" + input_style + "\n" + button_style
 
 def get_completion_popup_style():
-    """Completion popup style using QtStyleBuilder"""
     list_style = (QtStyleBuilder()
                  .background_color("#23272e")
                  .color("#e6e6e6")
@@ -334,7 +315,6 @@ def get_completion_popup_style():
                   .color("#ffffff")
                   .build("QListWidget::item:hover"))
     
-    # Add selection background color manually (complex property)
     manual_css = """
     QListWidget {
         selection-background-color: #3d4250;
@@ -381,3 +361,17 @@ COMPLETION_POPUP_STYLE = get_completion_popup_style()
 
 # Keep the constant
 EDITOR_FONT_SIZE = 20
+
+INFO_WIDGET_STYLE = """
+            QTreeWidget {
+                border: none;
+                background-color: #2b2b2b;
+                color: #dcdcdc;
+            }
+            QTreeWidget::item {
+                padding-top: 2px;
+                padding-bottom: 2px;
+                padding-left: 4px;
+                padding-right: 10px;
+            }
+        """
