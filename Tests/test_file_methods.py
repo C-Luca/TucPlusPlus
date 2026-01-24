@@ -1,12 +1,12 @@
 import os
 import tempfile
 import pytest
+from App.Helpers.FileSystem import file_methods
 
 #that monkeypatch stuff is used to simulate user interactions - pretty cool ngl
 
 def test_save_as_file_writes_content(monkeypatch):
     print()
-    from FileSystem import file_methods
 
     class DummyEditor:
         def toPlainText(self):
@@ -37,7 +37,6 @@ def test_save_as_file_writes_content(monkeypatch):
 
 def test_save_file_existing(monkeypatch):
     print()
-    from FileSystem import file_methods
 
     class DummyEditor:
         def toPlainText(self):
@@ -68,7 +67,6 @@ def test_save_file_existing(monkeypatch):
 
 def test_new_file_valid_name(monkeypatch):
     print()
-    from FileSystem import file_methods
 
     # Patch QInputDialog.getText to simulate user entering a valid name
     monkeypatch.setattr(
@@ -85,7 +83,6 @@ def test_new_file_valid_name(monkeypatch):
 
 def test_new_file_cancel(monkeypatch):
     print()
-    from FileSystem import file_methods
 
     # Patch QInputDialog.getText to simulate user pressing cancel
     monkeypatch.setattr(
