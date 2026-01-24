@@ -45,8 +45,8 @@ class SymbolTreeParser:
             arcana = node.get("arcana", "")
             line, column = self.getLineColumn(node)
             
-            if "implicit" in arcana:
-                return []
+            # if "implicit" in arcana:
+            #     return []
             
             functionSignature = arcana.split("'")[1]
             return [{

@@ -178,7 +178,6 @@ class LspProcess():
         for child in symbol.get("children", []):
             self.add_symbol(tree, item, child)
 
-
     def handle_document_symbols(self, message):
         tree = self.editor.side_panel.content_widget
         tree.clear_symbols()

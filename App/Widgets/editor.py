@@ -70,18 +70,15 @@ class TextEditor(QPlainTextEdit):
             self.up_to_date = False
 
     def emit_cursor_position(self):
-        """Emit the current cursor position (line, column)."""
         cursor = self.textCursor()
-        line = cursor.blockNumber() + 1  # 1-indexed
-        column = cursor.columnNumber() + 1  # 1-indexed
+        line = cursor.blockNumber() + 1  
+        column = cursor.columnNumber() + 1  
         self.cursorPositionChangedSignal.emit(line, column)
         
     def emit_selection_info(self):
-        """Emit the number of characters selected."""
         cursor = self.textCursor()
         if cursor.hasSelection():
             selected_text = cursor.selectedText()
-            # Count actual characters (replace paragraph separators)
             char_count = len(selected_text.replace('\u2029', '\n'))
             self.selectionChangedSignal.emit(char_count)
         else:
@@ -114,7 +111,7 @@ class TextEditor(QPlainTextEdit):
         super().show()
 
         self.apply_style()
-        self.update()  # Refresh the editor to apply changes
+        self.update()  
  
     def move_cursor_to(self, line: int, column: int):
         cursor = self.textCursor()

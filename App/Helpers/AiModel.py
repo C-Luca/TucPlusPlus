@@ -46,16 +46,3 @@ class AiModel:
 
         received = self.model.generate_content(message)
         return received.text
-
-
-# if __name__ == "__main__":
-    
-#     import sys
-#     from PyQt5.QtWidgets import QApplication
-
-#     app = QApplication(sys.argv)
-#     widget = ChatWidget()
-#     widget.show()
-#     sys.exit(app.exec_())
-
-

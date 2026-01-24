@@ -15,7 +15,7 @@ def test_extract_code_blocks():
     assert True  # Placeholder for actual test logic
 
 def test_add_text_appends_to_chat_area(qtbot):
-    from App.Helpers.AiModel import ChatWidget
+    from App.Widgets.AiChatWidget import ChatWidget
     class DummyUI:
         class DummyPlainTextEdit:
             text_edit = None
@@ -40,7 +40,7 @@ def test_add_text_appends_to_chat_area(qtbot):
     print("   ----Verified text was added to chat area----")
 
 def test_insert_code_inserts_text(qtbot):
-    from App.Helpers.AiModel import ChatWidget
+    from App.Widgets.AiChatWidget import ChatWidget
     from PyQt5.QtWidgets import QTextEdit
     class DummyTextEdit(QTextEdit):
         def __init__(self):
