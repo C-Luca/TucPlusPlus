@@ -233,12 +233,13 @@ class Editor(QWidget):
         self.editor_splitter.setSizes([50, 800, 20])  
 
     def show_hover(self):
-       
 
+        
         cursor = self.text_edit.cursorForPosition(self.last_hover)
         cursor.select(QTextCursor.WordUnderCursor)
         word = cursor.selectedText().strip()
         print(word)
+        print(self.last_hover)
         for error in self.highlighter.errors:
             if error.line == cursor.blockNumber() and error.column_start <= cursor.columnNumber() <= error.column_end:
                 QToolTip.showText(self.text_edit.mapToGlobal(self.last_hover), error.message, self.text_edit)
@@ -261,7 +262,6 @@ class Editor(QWidget):
             Log.log(f"Theme apply failed: {e}")
 
     def apply_theme(self, theme_name):
-        """Public: apply theme to this editor and persist choice."""
         try:
             if not hasattr(self, "theme_manager") or self.theme_manager is None:
                 self.theme_manager = ThemeManager(self.highlighter)
@@ -428,7 +428,16 @@ class Editor(QWidget):
 
     def format_code(self):
         code = self.text_edit.toPlainText()
-        clang_format_path = "./LLVM/bin/clang-format.exe"
+        clang_format_path = "./mingw64/bin/clang-format.exe"
+
+        # import shutil
+        # clang_format_path = shutil.which("clang-format")
+
+        # if not clang_format_path:
+            # print("clang-format not installed")
+            # return
+
+
         try:
             # Run clang-format as a subprocess
             proc = subprocess.run(
@@ -535,6 +544,30 @@ class Editor(QWidget):
         cursor.insertText('\n'.join(new_lines))
         cursor.endEditBlock()
         self.text_edit.setTextCursor(cursor)
+
+    def cleanup(self):
+        if hasattr(self, "hover_timer") and self.hover_timer:
+            self.hover_timer.stop()
+
+        if hasattr(self, "Lsp") and self.Lsp:
+            try:
+                self.Lsp.shutdown()
+            except Exception:
+                pass
+            self.Lsp = None
+
+        if self.text_edit:
+            try:
+                self.text_edit.viewport().removeEventFilter(self)
+            except Exception:
+                pass
+
+    def closeEvent(self, event):
+        self.cleanup()
+        super().closeEvent(event)
+
+
+     
       
 class Completion_Popup(QListWidget):
     def __init__(self, parent=None):

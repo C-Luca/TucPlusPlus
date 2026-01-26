@@ -80,6 +80,10 @@ class LspProcess():
         #     return
         # if self.lsp_process.state() != QProcess.Running:
         #     return
+
+        if not self.lsp_process:
+            return
+
         while self.lsp_process.canReadLine():
             line = self.lsp_process.readLine()
             # intoarce un QByteArray si trb convertit in str
@@ -275,6 +279,20 @@ class LspProcess():
         request = requests.Requests().getDocumentAST(self.temp_file_uri)
         self.send_request(request)
 
+
+    # def shutdown(self):
+    #     if not self.lsp_process:
+    #         return
+
+    #     if self.lsp_process.state() != QProcess.NotRunning:
+    #         self.lsp_process.terminate()
+    #         self.lsp_process.waitForFinished(2000)
+
+    #     self.lsp_process.readyReadStandardOutput.disconnect()
+    #     self.lsp_process.readyReadStandardError.disconnect()
+
+    #     self.lsp_process.deleteLater()
+    #     self.lsp_process = None
 
     def shutdown(self):
         if self.lsp_process is not None:
