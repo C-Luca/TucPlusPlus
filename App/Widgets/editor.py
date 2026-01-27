@@ -64,7 +64,6 @@ class FoldableRange:
             document.characterCount()
         )
 
-
     def toggleFold(self, editor):
         if self.folded == False:
             self.fold(editor)
@@ -80,11 +79,14 @@ class FoldableRange:
 
 class TextEditor(QPlainTextEdit):
     
+    foldedLinesCount = {} 
+
     textChangedWithIndex = pyqtSignal(int)
     cursorPositionChangedSignal = pyqtSignal(int, int)  # line, column
     selectionChangedSignal = pyqtSignal(int)  # character count
+
+
     foldableRanges = {6:FoldableRange(6, 18), 12:FoldableRange(12, 17)}
-    foldedLinesCount = {}
     
     def __init__(self, file_path = None, tab_index=None):
         super().__init__()
@@ -138,9 +140,6 @@ class TextEditor(QPlainTextEdit):
         if e.type() == e.KeyPress and e.key() == Qt.Key.Key_Alt:
             self.foldableRanges[6].toggleFold(self)
         return super().event(e)
-
-
-
 
     def emit_cursor_position(self):
         cursor = self.textCursor()
@@ -207,6 +206,9 @@ class TextEditor(QPlainTextEdit):
         scrollbar = self.verticalScrollBar()
         scrollbar.setValue(block_number)
 
+    def add_fold(self, linestart, lineend):
+        if lineend - linestart >= 1:
+            self.foldableRanges[linestart] = FoldableRange(linestart, lineend)
 
 class Editor(QWidget):
 
