@@ -62,12 +62,29 @@ class TextEditor(QPlainTextEdit):
         # Move cursor between the newlines for convenience
         cursor.movePosition(QTextCursor.PreviousBlock)
         self.setTextCursor(cursor)
-        
+
+    folded =  False
+
     def keyPressEvent(self, e):
         super().keyPressEvent(e)
         # We don't need to emit textChangedWithIndex here anymore since we're using textChanged signal
         if e.key() != Qt.Key.Key_Down and e.key() != Qt.Key.Key_Up and e.key() != Qt.Key.Key_Right and e.key() != Qt.Key.Key_Left:
             self.up_to_date = False
+
+    def event(self, e):
+        if e.type() == e.KeyPress and e.key() == Qt.Key.Key_Alt:
+            print("Folding")
+            fr = Folder(self)
+            if (self.folded == False):
+                fr.fold(6,12)
+                self.folded = True
+            else:
+                fr.unfold(6,12)
+                self.folded = False
+        return super().event(e)
+
+
+
 
     def emit_cursor_position(self):
         cursor = self.textCursor()
@@ -133,8 +150,6 @@ class TextEditor(QPlainTextEdit):
         block_number = block.blockNumber()
         scrollbar = self.verticalScrollBar()
         scrollbar.setValue(block_number)
-
-
 
 class Editor(QWidget):
     
@@ -238,8 +253,6 @@ class Editor(QWidget):
         cursor = self.text_edit.cursorForPosition(self.last_hover)
         cursor.select(QTextCursor.WordUnderCursor)
         word = cursor.selectedText().strip()
-        print(word)
-        print(self.last_hover)
         for error in self.highlighter.errors:
             if error.line == cursor.blockNumber() and error.column_start <= cursor.columnNumber() <= error.column_end:
                 QToolTip.showText(self.text_edit.mapToGlobal(self.last_hover), error.message, self.text_edit)
@@ -304,10 +317,6 @@ class Editor(QWidget):
         QToolTip.showText(self.text_edit.mapToGlobal(self.last_hover), hover_text, self.text_edit)
 
     def keyPressEvent(self, event):
-
-        if event.key() == Qt.Key_Alt:
-            self.text_edit.move_cursor_to(10, 1)
-
         if event.key() != Qt.Key.Key_Down and event.key() != Qt.Key.Key_Up and event.key() != Qt.Key.Key_Right and event.key() != Qt.Key.Key_Left:
             self.Lsp.text_change()
 
@@ -565,9 +574,6 @@ class Editor(QWidget):
     def closeEvent(self, event):
         self.cleanup()
         super().closeEvent(event)
-
-
-     
       
 class Completion_Popup(QListWidget):
     def __init__(self, parent=None):
@@ -654,27 +660,42 @@ class Utility_Functions:
     def select_all(editor):
         editor.text_edit.selectAll()
 
-# if __name__ == "__main__":
 
-def main():
+class Folder:
+    
+    foldedblocks = set()
 
-    app = QApplication(sys.argv)
+    def __init__(self, texteditor : TextEditor):
+        self.texteditor = texteditor
+        pass
 
-    texteditor1 = TextEditor()
-    texteditor2 = TextEditor()
+    def fold(self, startline, endline):
+        document = self.texteditor.document()
+        block = document.findBlockByNumber(startline )
 
-    editor = Editor(text_edit=texteditor1)
-    editor.text_edit = texteditor1
+        while block.isValid() and block.blockNumber()<endline:
+            block.setVisible(False)
+            block.setLineCount(0)
+            self.foldedblocks.add(block.blockNumber())
+            block = block.next()
 
-    editor.showMaximized()
-    editor.show()
+        document.markContentsDirty(
+            document.findBlockByNumber(startline).position(),
+            document.characterCount()
+        )
 
+    def unfold(self, startline, endline):
+        document = self.texteditor.document()
+        block = document.findBlockByNumber(startline )
 
-    shortcut = QShortcut(QKeySequence("Ctrl+Tab"), editor)
-    shortcut.activated.connect(lambda: editor.switch_text_edit(texteditor2))
-    shortcut2 = QShortcut(QKeySequence("Ctrl+Shift+Tab"), editor)
-    shortcut2.activated.connect(lambda: editor.switch_text_edit(texteditor1))
+        while block.isValid() and block.blockNumber()<endline:
+            block.setVisible(True)
+            self.foldedblocks.discard(block.blockNumber())
+            block = block.next()
 
+        document.markContentsDirty(
+            document.findBlockByNumber(startline).position(),
+            document.characterCount()
+        )
 
-
-    sys.exit(app.exec_())
+    
