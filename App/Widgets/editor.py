@@ -109,9 +109,18 @@ class TextEditor(QPlainTextEdit):
     def handle_text_changed(self):
         if self.ignore_text_changed:
             return
+        
+        self.ignore_text_changed = True
+        self.update_folds()
+        self.ignore_text_changed = False
+        
         self.saved = False  # Mark as unsaved when text changes
         if self.tab_index is not None:
             self.textChangedWithIndex.emit(self.tab_index)
+
+    def loadContent(self, content):
+        self.setPlainText(content)
+        self.saved = True  # Mark as saved after loading content
 
     def readContent(self):
         if self.file_path and os.path.exists(self.file_path):
@@ -129,6 +138,39 @@ class TextEditor(QPlainTextEdit):
         self.setTextCursor(cursor)
 
     folded =  False
+
+    def update_folds(self):
+        #Iau starile celor deja existente ca sa stiu daca le las deschise/inshise
+        fold_states=[f.folded for f in self.foldableRanges.values()]
+        #Le deschid pe toate temporar ca sa nu am probleme
+        for fold in self.foldableRanges.values():
+            if fold.folded:
+                fold.unfold(self)
+        
+        text=self.toPlainText()
+        lines=text.splitlines()
+        new_ranges={}
+        stack=[]
+        found_count=0
+
+        for i, line in enumerate(lines):
+            if '{' in line:
+                stack.append(i)
+            if '}' in line and len(stack)>0:
+                start_line=stack.pop()
+                if i-start_line>=1:
+                    new_fold=FoldableRange(start_line+1, i+1)
+                    #E posibil sa fi existat deja si sa fi fost inchisa
+                    if found_count < len(fold_states):
+                        if fold_states[found_count]:
+                            new_fold.fold(self)
+                            new_fold.folded=True
+                    new_ranges[start_line+1]=new_fold
+                    found_count+=1
+        
+        self.foldableRanges=new_ranges
+        #self.foldedLinesCount={}
+                    
 
     def keyPressEvent(self, e):
         super().keyPressEvent(e)
