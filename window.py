@@ -1,4 +1,4 @@
-﻿from PyQt5 import QtCore, QtGui, QtWidgets
+from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QSplitter, QDialog, QVBoxLayout, QLabel, QLineEdit, QHBoxLayout, QPushButton, QSizePolicy, QFileDialog, QMessageBox, QStackedWidget
 from App.Helpers.CodeRunner import Code_Runner
@@ -18,6 +18,8 @@ from App.Widgets.FindReplaceDialog import ReplaceDialog
 from App.Widgets.TerminalWidget import TerminalWidget
 from App.Widgets.StatusBar import StatusBar
 from Highlighter.theme import HighlighterThemeFactory
+from App.Widgets.WelcomeWidget import WelcomeWidget
+from App.Widgets.CommandPalette import CommandPaletteDialog
 
 
 class Ui_MainWindow(QtCore.QObject):
@@ -90,6 +92,309 @@ class Ui_MainWindow(QtCore.QObject):
         color: #344955;
     }
     '''
+
+    toolbar_button_style = """
+    QPushButton {
+        background-color: #23272b;
+        color: #e0e0e0;
+        border: 1px solid #2d323b;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 14px;
+        min-height: 34px;
+    }
+    QPushButton:hover {
+        background-color: #2d323b;
+        border-color: #3a404a;
+    }
+    QPushButton:pressed {
+        background-color: #1f232a;
+    }
+    QPushButton:disabled {
+        color: #8a8f98;
+        border-color: #2a2f37;
+        background-color: #23272b;
+    }
+    """
+
+    toolbar_primary_button_style = """
+    QPushButton {
+        background-color: #78A083;
+        color: #1b1f24;
+        border: 1px solid #78A083;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 14px;
+        font-weight: 600;
+        min-height: 34px;
+    }
+    QPushButton:hover {
+        background-color: #8fb59a;
+        border-color: #8fb59a;
+    }
+    QPushButton:pressed {
+        background-color: #6a8f77;
+        border-color: #6a8f77;
+    }
+    QPushButton:disabled {
+        color: #344955;
+        background-color: #5f7f6a;
+        border-color: #5f7f6a;
+    }
+    """
+
+    def setup_menu_bar(self, MainWindow):
+        # Beginner mode toggle (default ON)
+        self.actionBeginnerMode = QtWidgets.QAction("Beginner mode", MainWindow)
+        self.actionBeginnerMode.setCheckable(True)
+        try:
+            settings = QtCore.QSettings("Tuc", "CppIDE")
+            is_beginner = settings.value("ui_beginner_mode", True, type=bool)
+        except Exception:
+            is_beginner = True
+        self.actionBeginnerMode.setChecked(bool(is_beginner))
+
+        # Compact standard menu bar (beginner-friendly).
+        self.menu_bar = QtWidgets.QMenuBar()
+        self.menu_bar.setNativeMenuBar(False)
+        self.menu_bar.setFixedHeight(26)
+        self.menu_bar.setStyleSheet("""
+            QMenuBar {
+                background: #23272b;
+                color: #e0e0e0;
+                padding: 0px 6px;
+                border-bottom: 1px solid #1e222a;
+                font-size: 13px;
+            }
+            QMenuBar::item {
+                background: transparent;
+                padding: 5px 8px;
+                margin: 0px 2px;
+                border-radius: 6px;
+            }
+            QMenuBar::item:selected {
+                background: #2d323b;
+            }
+        """)
+
+        # Reuse existing File menu/actions created by add_algorithms_menu()
+        self.fileMenu.setTitle("File")
+        self.fileMenu.setStyleSheet(self.menu_style)
+
+        self.menuEdit = QtWidgets.QMenu("Edit")
+        self.menuEdit.setStyleSheet(self.menu_style)
+        self.menuView = QtWidgets.QMenu("View")
+        self.menuView.setStyleSheet(self.menu_style)
+        self.menuNavigate = QtWidgets.QMenu("Navigate")
+        self.menuNavigate.setStyleSheet(self.menu_style)
+        self.menuCode = QtWidgets.QMenu("Code")
+        self.menuCode.setStyleSheet(self.menu_style)
+        self.menuTools = QtWidgets.QMenu("Tools")
+        self.menuTools.setStyleSheet(self.menu_style)
+        self.menuRun = QtWidgets.QMenu("Run")
+        self.menuRun.setStyleSheet(self.menu_style)
+        self.menuHelp = QtWidgets.QMenu("Help")
+        self.menuHelp.setStyleSheet(self.menu_style)
+
+        # Actions that used to live on the old toolbar/section buttons
+        self.actionUndo = QtWidgets.QAction("Undo", MainWindow)
+        self.actionRedo = QtWidgets.QAction("Redo", MainWindow)
+        self.actionCut = QtWidgets.QAction("Cut", MainWindow)
+        self.actionCopy = QtWidgets.QAction("Copy", MainWindow)
+        self.actionPaste = QtWidgets.QAction("Paste", MainWindow)
+        self.actionSelectAll = QtWidgets.QAction("Select All", MainWindow)
+        self.actionFind = QtWidgets.QAction("Find", MainWindow)
+        self.actionReplace = QtWidgets.QAction("Replace", MainWindow)
+        self.actionZoomIn = QtWidgets.QAction("Zoom In", MainWindow)
+        self.actionZoomOut = QtWidgets.QAction("Zoom Out", MainWindow)
+        self.actionToggleTerminal = QtWidgets.QAction("Toggle Terminal", MainWindow)
+        self.actionShowBuildOutputs = QtWidgets.QAction("Show build outputs", MainWindow)
+        self.actionShowBuildOutputs.setCheckable(True)
+        self.actionShowBuildOutputs.setChecked(False)
+        self.actionAssistant = QtWidgets.QAction("Assistant", MainWindow)
+        self.actionFormat = QtWidgets.QAction("Format File", MainWindow)
+        self.actionRun = QtWidgets.QAction("Run", MainWindow)
+        self.actionStop = QtWidgets.QAction("Stop", MainWindow)
+        self.actionSettings = QtWidgets.QAction("Settings", MainWindow)
+        self.actionConfigureShortcuts = QtWidgets.QAction("Configure Shortcuts", MainWindow)
+        self.actionAbout = QtWidgets.QAction("About", MainWindow)
+
+        # Wire actions to existing behavior (avoid breaking functionality).
+        self.actionUndo.triggered.connect(lambda: editor.Utility_Functions.undo(self.plainTextEdit))
+        self.actionRedo.triggered.connect(lambda: editor.Utility_Functions.redo(self.plainTextEdit))
+        self.actionCut.triggered.connect(lambda: editor.Utility_Functions.cut(self.plainTextEdit))
+        self.actionCopy.triggered.connect(lambda: editor.Utility_Functions.copy(self.plainTextEdit))
+        self.actionPaste.triggered.connect(lambda: editor.Utility_Functions.paste(self.plainTextEdit))
+        self.actionSelectAll.triggered.connect(lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
+        self.actionFind.triggered.connect(self.show_find_dialog)
+        self.actionReplace.triggered.connect(self.show_replace_dialog)
+        self.actionZoomIn.triggered.connect(self.zoomIn)
+        self.actionZoomOut.triggered.connect(self.zoomOut)
+        self.actionToggleTerminal.triggered.connect(self.toggle_tab_widget)
+        self.actionShowBuildOutputs.toggled.connect(
+            lambda checked: getattr(getattr(self, "tree_view", None), "_proxy_model", None)
+            and self.tree_view._proxy_model.set_show_build_outputs(bool(checked))
+        )
+        self.actionAssistant.triggered.connect(
+            lambda: self.plainTextEdit.open_right_panel("Assistant")
+            if hasattr(self, "plainTextEdit") and hasattr(self.plainTextEdit, "open_right_panel")
+            else self.toggle_ai_chatbot_tab()
+        )
+        self.actionFormat.triggered.connect(lambda: self.plainTextEdit.format_code())
+        self.actionRun.triggered.connect(lambda: self.code_runner.run_code())
+        self.actionStop.triggered.connect(lambda: Code_Runner.abort_run(self.code_runner))
+        self.actionSettings.triggered.connect(lambda: self.show_settings_dialog(MainWindow=self.centralwidget.window()))
+        # shortcut_manager is created in main.py; if present, route to it
+        self.actionConfigureShortcuts.triggered.connect(
+            lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None
+        )
+        self.actionAbout.triggered.connect(self.show_about_dialog)
+        self.actionBeginnerMode.toggled.connect(self.set_beginner_mode)
+
+        # Build menus
+        self.menuEdit.addActions([self.actionUndo, self.actionRedo])
+        self.menuEdit.addSeparator()
+        self.menuEdit.addActions([self.actionCut, self.actionCopy, self.actionPaste, self.actionSelectAll])
+
+        self.menuView.addAction(self.actionToggleTerminal)
+        self.menuView.addAction(self.actionShowBuildOutputs)
+        self.menuView.addSeparator()
+        self.menuView.addAction(self.actionBeginnerMode)
+        self.menuView.addSeparator()
+        self.menuView.addActions([self.actionZoomIn, self.actionZoomOut])
+
+        self.menuNavigate.addActions([self.actionFind, self.actionReplace])
+
+        # Code: algorithms submenu (templates)
+        self.algorithmsMenu.setTitle("Insert Template")
+        self.algorithmsMenu.setStyleSheet(self.menu_style)
+        self.menuCode.addMenu(self.algorithmsMenu)
+        self.menuCode.addSeparator()
+        self.menuCode.addAction(self.actionFormat)
+
+        self.menuTools.addActions([self.actionSettings, self.actionConfigureShortcuts])
+
+        self.menuRun.addAction(self.actionRun)
+        self.menuRun.addAction(self.actionStop)
+
+        self.menuHelp.addAction(self.actionAbout)
+
+        # Attach to menu bar
+        self.menu_bar.addMenu(self.fileMenu)
+        self.menu_bar.addMenu(self.menuEdit)
+        self.menu_bar.addMenu(self.menuView)
+        self.menu_bar.addMenu(self.menuNavigate)
+        self.menu_bar.addMenu(self.menuCode)
+        self.menu_bar.addMenu(self.menuTools)
+        self.menu_bar.addMenu(self.menuRun)
+        self.menu_bar.addMenu(self.menuHelp)
+
+    def setup_main_toolbar(self):
+        # Single, prioritized toolbar row (beginner-first).
+        self.toolbar_bar = QtWidgets.QWidget()
+        self.toolbar_bar.setObjectName("main_toolbar")
+        self.toolbar_bar.setFixedHeight(48)
+        self.toolbar_bar.setStyleSheet("background: #23272b; border-bottom: 1px solid #1e222a;")
+
+        layout = QtWidgets.QHBoxLayout(self.toolbar_bar)
+        layout.setContentsMargins(8, 6, 8, 6)
+        layout.setSpacing(8)
+
+        self.btn_new = QtWidgets.QPushButton("New")
+        self.btn_open_folder = QtWidgets.QPushButton("Open Folder")
+        self.btn_save = QtWidgets.QPushButton("Save")
+
+        # Run is the primary action.
+        self.run_button = QtWidgets.QPushButton("Run")
+        self.stop_button = QtWidgets.QPushButton("Stop")
+        self.stop_button.setEnabled(False)
+
+        self.btn_format = QtWidgets.QPushButton("Format")
+        self.btn_assistant = QtWidgets.QPushButton("Assistant")
+
+        # Icons + labels (beginner-friendly). Use standard Qt icons to avoid missing asset paths.
+        try:
+            st = QtWidgets.QApplication.style()
+            self.btn_new.setIcon(st.standardIcon(QtWidgets.QStyle.SP_FileIcon))
+            self.btn_open_folder.setIcon(st.standardIcon(QtWidgets.QStyle.SP_DirOpenIcon))
+            self.btn_save.setIcon(st.standardIcon(QtWidgets.QStyle.SP_DialogSaveButton))
+            self.run_button.setIcon(st.standardIcon(QtWidgets.QStyle.SP_MediaPlay))
+            self.stop_button.setIcon(st.standardIcon(QtWidgets.QStyle.SP_MediaStop))
+            self.btn_format.setIcon(st.standardIcon(QtWidgets.QStyle.SP_BrowserReload))
+            self.btn_assistant.setIcon(st.standardIcon(QtWidgets.QStyle.SP_MessageBoxInformation))
+        except Exception:
+            pass
+
+        for b in (self.btn_new, self.btn_open_folder, self.btn_save, self.stop_button, self.btn_format, self.btn_assistant):
+            b.setStyleSheet(self.toolbar_button_style)
+            b.setCursor(Qt.PointingHandCursor)
+        self.run_button.setStyleSheet(self.toolbar_primary_button_style)
+        self.run_button.setCursor(Qt.PointingHandCursor)
+
+        self.run_status_label = QtWidgets.QLabel("Ready")
+        self.run_status_label.setStyleSheet("color: #a9b4c0; padding-left: 4px; padding-right: 4px;")
+
+        layout.addWidget(self.btn_new)
+        layout.addWidget(self.btn_open_folder)
+        layout.addWidget(self.btn_save)
+        layout.addSpacing(8)
+        layout.addWidget(self.run_button)
+        layout.addWidget(self.stop_button)
+        layout.addWidget(self.run_status_label)
+        layout.addStretch()
+        layout.addWidget(self.btn_format)
+        layout.addWidget(self.btn_assistant)
+
+        # Wire to existing handlers
+        self.btn_new.clicked.connect(self.handle_new_file)
+        self.btn_open_folder.clicked.connect(self.handle_open_folder)
+        self.btn_save.clicked.connect(self.handle_save_file)
+        self.btn_format.clicked.connect(lambda: self.plainTextEdit.format_code())
+        self.btn_assistant.clicked.connect(
+            lambda: self.plainTextEdit.open_right_panel("Assistant")
+            if hasattr(self, "plainTextEdit") and hasattr(self.plainTextEdit, "open_right_panel")
+            else self.toggle_ai_chatbot_tab()
+        )
+
+        # Run/Stop wired after CodeRunner exists (but buttons exist for CodeRunner to attach too).
+        # We'll still connect here for robustness.
+        # Run/Stop wiring is owned by CodeRunner to avoid double-invocation bugs.
+
+    def set_beginner_mode(self, enabled: bool):
+        """Beginner mode: reduce clutter and show stronger hints."""
+        try:
+            settings = QtCore.QSettings("Tuc", "CppIDE")
+            settings.setValue("ui_beginner_mode", bool(enabled))
+        except Exception:
+            pass
+
+        # In beginner mode, keep bottom Assistant Chat hidden (Assistant lives in right panel).
+        try:
+            for i in range(self.tab_widget.count()):
+                if self.tab_widget.tabText(i) == "Assistant Chat":
+                    self.tab_widget.setTabVisible(i, not enabled)
+                    break
+        except Exception:
+            pass
+
+    def show_command_palette(self):
+        try:
+            self.command_palette.open_and_focus()
+        except Exception:
+            pass
+
+    def show_editor_view(self):
+        try:
+            self.document_stack.setCurrentWidget(self.plainTextEdit)
+        except Exception:
+            pass
+
+    def show_welcome_view(self):
+        try:
+            if hasattr(self, "welcome_widget"):
+                self.document_stack.setCurrentWidget(self.welcome_widget)
+        except Exception:
+            pass
 
     def add_sections(self):
                 # Sections (Zona 1)
@@ -681,6 +986,15 @@ class Ui_MainWindow(QtCore.QObject):
         self.buttons[21].clicked.connect(self.zoomIn)
         self.buttons[22].clicked.connect(self.zoomOut)
 
+        # Expose canonical Run/Stop buttons for CodeRunner status/highlight logic.
+        self.run_button = self.buttons[14]
+        self.stop_button = self.buttons[15]
+        try:
+            if hasattr(self, "code_runner") and self.code_runner is not None and hasattr(self.code_runner, "bind_ui_buttons"):
+                self.code_runner.bind_ui_buttons()
+        except Exception:
+            pass
+
         # # și legi semnalele de care ai nevoie
         # self.buttons[17].clicked.connect(self.code_runner.abort_run)
 
@@ -692,18 +1006,12 @@ class Ui_MainWindow(QtCore.QObject):
         editor.Utility_Functions.zoom_out(self.plainTextEdit)
 
     def toggle_ai_chatbot_tab(self):
-        ai_chatbot_tab_index = -1
-        for i in range(self.tab_widget.count()):
-            if self.tab_widget.tabText(i) == "AI Chatbot":
-                ai_chatbot_tab_index = i
-                break
-        
-        if ai_chatbot_tab_index != -1:
-            if self.tab_widget.isTabVisible(ai_chatbot_tab_index) and self.tab_widget.currentIndex() == ai_chatbot_tab_index:
-                self.tab_widget.setTabVisible(ai_chatbot_tab_index, False)
-            else:
-                self.tab_widget.setTabVisible(ai_chatbot_tab_index, True)
-                self.tab_widget.setCurrentIndex(ai_chatbot_tab_index)
+        # Assistant now lives in the right panel; keep this handler for legacy buttons.
+        try:
+            if hasattr(self, "plainTextEdit") and hasattr(self.plainTextEdit, "open_right_panel"):
+                self.plainTextEdit.open_right_panel("Assistant")
+        except Exception:
+            pass
 
     def setupUi(self, MainWindow):
  
@@ -724,37 +1032,45 @@ class Ui_MainWindow(QtCore.QObject):
         # Custom Title Bar
         self.title_bar = CustomTitleBar(MainWindow)
         self.gridLayout.addWidget(self.title_bar, 0, 0, 1, 2)
-        self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 12), 1, 0, 1, 2)  # spațiu între title bar și meniu
+        self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 4), 1, 0, 1, 2)
 
-        self.add_sections()  # Call the method to add sections
+        # Actions (File + algorithms templates)
+        self.add_algorithms_menu(MainWindow)
 
+        # Restore original top menu design (pill section row + shortcut buttons row)
+        self.add_sections()
+        self.gridLayout.addWidget(self.section_bar, 2, 0, 1, 2)
+        self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 12), 3, 0, 1, 2)
+        self.setup_buttons()
+        self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 8), 5, 0, 1, 2)
 
-        self.code_runner = Code_Runner(self)  
-        self.plainTextEdit = editor.Editor()
+        # Core widgets
+        self.code_runner = Code_Runner(self)
+        self.plainTextEdit = editor.Editor(ui=self)
         self.document_stack = QStackedWidget()
         self.document_stack.setObjectName("document_stack")
+        self.welcome_widget = WelcomeWidget(self)
+        self.document_stack.addWidget(self.welcome_widget)
         self.document_stack.addWidget(self.plainTextEdit)
+        self.document_stack.setCurrentWidget(self.welcome_widget)
 
         self.file_tab_bar = FileTab.File_Tab_Bar(ui = self)  # Use the custom tab bar class
+        # After FileTab init, re-show the Welcome screen if we're in Beginner mode and no file is open.
+        # Use QSettings directly: actionBeginnerMode is only created in setup_menu_bar(), which may not be called.
+        try:
+            settings = QtCore.QSettings("Tuc", "CppIDE")
+            is_beginner = settings.value("ui_beginner_mode", True, type=bool)
+            if is_beginner and self.file_tab_bar.count() == 0:
+                self.show_welcome_view()
+        except Exception:
+            pass
 
-        self.add_algorithms_menu(MainWindow)  # Call the method to add algorithms menu
-        
         # create Git manager (default repo = cwd; can be changed later)
         self.git_manager = GitManager(ui=self)
-        self.connect_buttons()  # Call the method to connect buttons
-        
 
-
-
-        # Add the section bar widget to the grid so it keeps its height
-        #aicea va zic sincer ca m am folosit de copilot si nu sunt chiar sigur cum functioneaza grid-ul
-        self.gridLayout.addWidget(self.section_bar, 2, 0, 1, 2)
-        self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 12), 3, 0, 1, 2)  # spațiu între meniu și shortcut buttons
-        self.setup_buttons()
-        # self.put_svg_icon()  # Add SVG icon to the Cut button
-
-
-        self.connect_buttons_list(MainWindow)  # Connect buttons to their respective functions
+        # Wire menus and original toolbar buttons
+        self.connect_buttons()
+        self.connect_buttons_list(MainWindow)
 
 
          #Editor (Zona 4) - legat si de file navigator - Zona 3
@@ -952,23 +1268,23 @@ class Ui_MainWindow(QtCore.QObject):
         self.splitter.insertWidget(0, self.sidebar_container)
         self.splitter.setStyleSheet("QSplitter::handle { background: transparent; } border: none; background: #344955;")
         self.splitter.setSizes([250, 950])
-        self.gridLayout.addWidget(self.splitter, 6, 0, 1, 2)
 
         self.terminal = TerminalWidget()  # Use the custom terminal class 
         self.terminal.installEventFilter(self)  # Install event filter for terminal input handling
 
-        self.chat_widget = ChatWidget(self)  # Initialize the AI chat widget
+        # Assistant lives in the right panel; no bottom Assistant tab.
+        self.chat_widget = None
 
         self.tab_widget = QtWidgets.QTabWidget()
         self.tab_widget.setObjectName("tab_widget")
         self.tab_widget.addTab(self.terminal, "Terminal")
-        self.tab_widget.addTab(self.chat_widget, "AI Chatbot")
-        self.tab_widget.addTab(self.code_runner.input, "Input")
         self.tab_widget.addTab(self.code_runner.output, "Output")
+        self.tab_widget.addTab(self.code_runner.input, "Program Input")
         
         self.code_runner.output_tab_number = self.tab_widget.indexOf(self.code_runner.output)
 
-        self.tab_widget.setTabVisible(self.code_runner.output_tab_number, False)
+        # Output is a core beginner surface; keep it visible.
+        self.tab_widget.setTabVisible(self.code_runner.output_tab_number, True)
         self.tab_widget.setStyleSheet("""
                             QTabWidget {
                                 border: none;
@@ -1014,7 +1330,8 @@ class Ui_MainWindow(QtCore.QObject):
         self.terminal_splitter.setSizes([1000, 100])
         self.terminal_splitter.setStyleSheet("QSplitter::handle { background: transparent; } border: none; background: #344955;")
 
-        self.gridLayout.addWidget(self.terminal_splitter, 7, 0, 1, 2)
+        # Main content (editor + bottom panel) occupies the remaining space.
+        self.gridLayout.addWidget(self.terminal_splitter, 6, 0, 1, 2)
 
         # Status Bar at the bottom
         self.status_bar = StatusBar()
@@ -1031,6 +1348,31 @@ class Ui_MainWindow(QtCore.QObject):
         )
         self.root_folder_label.setText("")
         self.sidebar_layout.insertWidget(2, self.root_folder_label)  # Adaugă deasupra tree_area
+
+        # Explorer search box (filter files)
+        self.explorer_search = QtWidgets.QLineEdit()
+        self.explorer_search.setPlaceholderText("Search files…")
+        self.explorer_search.setClearButtonEnabled(True)
+        self.explorer_search.setStyleSheet("""
+            QLineEdit {
+                margin: 8px 12px 8px 12px;
+                padding: 8px 10px;
+                border-radius: 8px;
+                border: 1px solid #1e222a;
+                background: #23272b;
+                color: #e0e0e0;
+                font-size: 14px;
+            }
+            QLineEdit:focus {
+                border: 1px solid #3a404a;
+            }
+        """)
+        self.sidebar_layout.insertWidget(3, self.explorer_search)
+        try:
+            if hasattr(self.tree_view, "_proxy_model"):
+                self.explorer_search.textChanged.connect(self.tree_view._proxy_model.set_search_text)
+        except Exception:
+            pass
 
         # În setupUi, după crearea self.tree_view și self.root_folder_label:
         self.tree_view.setStyleSheet("""
@@ -1057,6 +1399,27 @@ class Ui_MainWindow(QtCore.QObject):
         MainWindow.setCentralWidget(self.centralwidget)
         self.retranslateUi(MainWindow)
         QtCore.QMetaObject.connectSlotsByName(MainWindow)
+
+        # Command Palette (Ctrl+Shift+P)
+        self.command_palette = CommandPaletteDialog(
+            parent=MainWindow,
+            commands=[
+                ("Run", lambda: self.code_runner.run_code()),
+                ("Open Folder", self.handle_open_folder),
+                ("Format File", lambda: self.plainTextEdit.format_code()),
+                ("Toggle Terminal", self.toggle_tab_widget),
+                ("Ask Assistant", lambda: self.plainTextEdit.open_right_panel("Assistant")),
+            ],
+        )
+        QtWidgets.QShortcut(QtGui.QKeySequence("Ctrl+Shift+P"), MainWindow, activated=self.show_command_palette)
+
+        # Apply beginner mode default visibility (use QSettings; actionBeginnerMode may not exist if setup_menu_bar wasn't called)
+        try:
+            settings = QtCore.QSettings("Tuc", "CppIDE")
+            is_beginner = settings.value("ui_beginner_mode", True, type=bool)
+            self.set_beginner_mode(is_beginner)
+        except Exception:
+            pass
     def show_about_dialog(self):
         QtWidgets.QMessageBox.about(self.centralwidget, "About C++ IDE",
                                     "This is a C++ IDE created with PyQt5.\n"
@@ -1162,7 +1525,10 @@ class Ui_MainWindow(QtCore.QObject):
             self.handle_open_file_path(new_file_path)
             # Dacă folderul e nou, actualizează Explorer-ul
             self.file_model.setRootPath(folder_path)
-            self.tree_view.setRootIndex(self.file_model.index(folder_path))
+            root_idx = self.file_model.index(folder_path)
+            if hasattr(self.tree_view, "_proxy_model"):
+                root_idx = self.tree_view._proxy_model.mapFromSource(root_idx)
+            self.tree_view.setRootIndex(root_idx)
             self.tree_view.show()
             editor = self.plainTextEdit.text_edit
             if not editor.isVisible():
@@ -1174,6 +1540,8 @@ class Ui_MainWindow(QtCore.QObject):
     def handle_open_file_path(self, file_path):
         if not file_path:
             return
+        # Ensure editor is visible (hide Welcome screen)
+        self.show_editor_view()
 
         if file_path.lower().endswith('.pdf'):
             self.open_pdf_document(file_path)
@@ -1200,6 +1568,8 @@ class Ui_MainWindow(QtCore.QObject):
         """Handle the Save File action."""
 
         current_index = self.file_tab_bar.currentIndex()
+        if current_index < 0:
+            return
         # file_state = self.file_tab_bar.file_states[current_index]
 
 
@@ -1222,6 +1592,8 @@ class Ui_MainWindow(QtCore.QObject):
         """Handle the Save File As action."""
 
         current_index = self.file_tab_bar.currentIndex()
+        if current_index < 0:
+            return
         # file_state = self.file_tab_bar.file_states[current_index]
 
         # Call the save_as_file function
@@ -1244,10 +1616,28 @@ class Ui_MainWindow(QtCore.QObject):
         self.file_tab_bar.mark_tab_saved(current_index)
 
     def handle_open_folder(self):
+        # Remember root path before opening to detect if a folder was actually selected
+        old_root = self.file_model.rootPath()
         open_folder(self.file_model, self.tree_view, self)
+        new_root = self.file_model.rootPath()
+
         if not self.sidebar_container.isVisible():
             self.sidebar_container.show()
         self.update_root_folder_label()
+
+        # If a new folder was selected, close welcome and try to open first .cpp file
+        if new_root and new_root != old_root:
+            # Search for .cpp files in the folder
+            import glob
+            cpp_files = glob.glob(os.path.join(new_root, "*.cpp"))
+            cpp_files.sort()  # Sort alphabetically
+
+            if cpp_files:
+                # Open the first .cpp file found
+                self.handle_open_file_path(cpp_files[0])
+            else:
+                # No .cpp files found - just show blank editor (hide welcome)
+                self.show_editor_view()
 
     def retranslateUi(self, MainWindow):
         _translate = QtCore.QCoreApplication.translate

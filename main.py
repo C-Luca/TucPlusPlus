@@ -136,7 +136,7 @@ def intialize_shortcuts(ui):
     shortcut_manager.add_shortcut("Save File As", "Ctrl+Shift+S", ui.handle_save_file_as)
     shortcut_manager.add_shortcut("Open Folder", "Ctrl+K", ui.handle_open_folder)
     shortcut_manager.add_shortcut("Toggle Explorer", "Ctrl+B", ui.toggle_sidebar)
-    shortcut_manager.add_shortcut("Run Code", "F5", lambda: ui.run_code())
+    shortcut_manager.add_shortcut("Run Code", "F5", lambda: ui.code_runner.run_code())
     shortcut_manager.add_shortcut("Comment line", "Ctrl+/", lambda: comment_line_or_selection(ui))
     shortcut_manager.add_shortcut("Find", "Ctrl+F", lambda: ui.show_find_dialog())
     shortcut_manager.add_shortcut("Replace", "Ctrl+H", lambda: ui.show_replace_dialog())
@@ -144,10 +144,9 @@ def intialize_shortcuts(ui):
     shortcut_manager.add_shortcut("Zoom out", "Ctrl+-",ui.zoomOut)
     
     
-    # Connect button 1 to open the shortcut settings dialog
-    ui.buttons[0].setText("Shortcuts")
-    ui.buttons[0].setToolTip("Configure keyboard shortcuts")
-    ui.buttons[0].clicked.connect(shortcut_manager.show_config_dialog)
+    # Prefer menu-based shortcut configuration (toolbar was removed in the redesign).
+    if hasattr(ui, "actionConfigureShortcuts"):
+        ui.actionConfigureShortcuts.triggered.connect(shortcut_manager.show_config_dialog)
     
 def apply_style( ui, MainWindow):
     # app = QtWidgets.QApplication.instance()
@@ -157,10 +156,10 @@ def apply_style( ui, MainWindow):
     ui.tree_view.setStyleSheet(PLACEHOLDER_STYLE)
     ui.terminal.setStyleSheet(PLACEHOLDER_STYLE)
 
-    for button in ui.buttons:
-        button.setStyleSheet(BUTTON_STYLE)
-
-    ui.buttons[19].clicked.connect(lambda: toggle_terminal(ui.terminal, ui.terminal_splitter)) #terminal toggle button (ultimul din zona 2)
+    # Legacy toolbar buttons may not exist after UI redesign.
+    if hasattr(ui, "buttons"):
+        for button in ui.buttons:
+            button.setStyleSheet(BUTTON_STYLE)
 
     editor = ui.plainTextEdit.text_edit
 
