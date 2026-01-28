@@ -219,12 +219,28 @@ class TextEditor(QPlainTextEdit):
         # if have deleted chars:
         #   if { or } in deleted chars:
         #       self.updateFolds()
-
-        if e.type() == e.KeyPress and e.key() == Qt.Key.Key_Alt:
-            # self.foldableRanges[6].toggleFold(self)
-            self.update_folds()
-            print("Updated fold");
+        #Rewriting the function here:
+        if e.type()== e.Type.KeyPress:
+            if e.key() == Qt.Key.Key_BraceRight:
+            # Let the character be typed first
+                res = super().event(e)
+                self.update_folds()
+                print("Brace update")
+                return res
+            if e.key()==Qt.Key.Key_Alt:
+                self.update_folds()
+                print("Updated fold")
+                return True
+            if e.key() in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete):
+                res = super().event(e)
+                self.update_folds()
+                return res
         return super().event(e)
+        # if e.type() == e.KeyPress and e.key() == Qt.Key.Key_Alt:
+        #     # self.foldableRanges[6].toggleFold(self)
+        #     self.update_folds()
+        #     print("Updated fold");
+        # return super().event(e)
 
     def emit_cursor_position(self):
         cursor = self.textCursor()
