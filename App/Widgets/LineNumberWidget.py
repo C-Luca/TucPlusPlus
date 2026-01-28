@@ -114,8 +114,12 @@ class LineNumberWidget(QWidget):
                 arrow_rect = QRect(arrow_padding_left, top, arrow_width + arrow_padding_left, int(bottom - top))
 
                 line_number = block_number+1
-                if line_number in self.editor.foldableRanges.keys():
-                        foldableRange = self.editor.foldableRanges[line_number]
+
+                
+                alllines = [fold.startcursor.block().blockNumber() + 1 for fold in self.editor.allFolds]
+                if line_number in alllines:
+                        index = alllines.index(line_number)
+                        foldableRange = self.editor.allFolds[index]
                         self.arrows[line_number] = arrow_rect
                         if not foldableRange.folded:  
                             painter.drawText(arrow_rect, Qt.AlignCenter, ">")
@@ -156,7 +160,11 @@ class LineNumberWidget(QWidget):
         pos = event.pos()
         for line, rect in self.arrows.items():
             if rect.contains(pos):
-                self.editor.foldableRanges[line].toggleFold(self.editor)
+
+                alllines = [fold.startcursor.block().blockNumber() + 1 for fold in self.editor.allFolds]
+                if line in alllines:
+                    index = alllines.index(line)
+                    self.editor.allFolds[index].toggleFold(self.editor)
 
     def mouseMoveEvent(self, event):
         isarrow = False

@@ -18,15 +18,44 @@ Log = logger.Logger("lsp.log")
 
 class FoldableRange:
     folded = False;
-    def __init__(self, linestart = -1, lineend = -1):
+    def __init__(self, linestart=-1, lineend=-1, editor= None):
         self.linestart = linestart
         self.lineend = lineend
+
+        if editor is None:
+            return
+        doc = editor.document()
+
+        start_block = doc.findBlockByNumber(linestart-1)
+        start_text = start_block.text()
+        self.startcursor = QTextCursor(start_block)
+        if '{' in start_text:
+            self.startcursor.movePosition(
+                QTextCursor.Right, 
+                QTextCursor.MoveAnchor, 
+                start_text.index('{')
+            )
+
+        end_block = doc.findBlockByNumber(lineend-1)
+        end_text = end_block.text()
+        self.endcursor = QTextCursor(end_block)
+        if '}' in end_text:
+            self.endcursor.movePosition(
+                QTextCursor.Right, 
+                QTextCursor.MoveAnchor, 
+                end_text.index('}')
+            )
+
+        self.folded = False
+
+
 
     def fold(self, editor):
         document = editor.document()
         block = document.findBlockByNumber(self.linestart)
-
-        while block.isValid() and block.blockNumber()<self.lineend:
+        block = self.startcursor.block().next()
+        endblock = self.endcursor.block()
+        while block.isValid() and block.position() <= endblock.position():
             block.setVisible(False)
             block.setLineCount(0)
             
@@ -47,8 +76,9 @@ class FoldableRange:
     def unfold(self, editor):
         document = editor.document()
         block = document.findBlockByNumber(self.linestart )
-
-        while block.isValid() and block.blockNumber()<self.lineend:
+        block = self.startcursor.block().next()
+        endblock = self.endcursor.block()
+        while block.isValid() and block.position() <= endblock.position():
             line_number = block.blockNumber()
 
             if editor.foldedLinesCount.get(line_number, 0) > 0:
@@ -72,7 +102,7 @@ class FoldableRange:
             self.unfold(editor)
             self.folded = False
 
-
+        
 
 
 
@@ -86,8 +116,8 @@ class TextEditor(QPlainTextEdit):
     selectionChangedSignal = pyqtSignal(int)  # character count
 
 
-    foldableRanges = {6:FoldableRange(6, 18), 12:FoldableRange(12, 17)}
-    
+    foldableRanges = {}
+    allFolds = []
     def __init__(self, file_path = None, tab_index=None):
         super().__init__()
         self.file_path = file_path
@@ -111,7 +141,7 @@ class TextEditor(QPlainTextEdit):
             return
         
         self.ignore_text_changed = True
-        self.update_folds()
+        
         self.ignore_text_changed = False
         
         self.saved = False  # Mark as unsaved when text changes
@@ -141,9 +171,9 @@ class TextEditor(QPlainTextEdit):
 
     def update_folds(self):
         #Iau starile celor deja existente ca sa stiu daca le las deschise/inshise
-        fold_states=[f.folded for f in self.foldableRanges.values()]
+        fold_states=[f.folded for f in self.allFolds]
         #Le deschid pe toate temporar ca sa nu am probleme
-        for fold in self.foldableRanges.values():
+        for fold in self.allFolds:
             if fold.folded:
                 fold.unfold(self)
         
@@ -152,35 +182,48 @@ class TextEditor(QPlainTextEdit):
         new_ranges={}
         stack=[]
         found_count=0
-
+        self.allFolds = []
+        self.foldableRanges = {}
         for i, line in enumerate(lines):
             if '{' in line:
                 stack.append(i)
             if '}' in line and len(stack)>0:
                 start_line=stack.pop()
                 if i-start_line>=1:
-                    new_fold=FoldableRange(start_line+1, i+1)
+                    new_fold=FoldableRange(start_line+1, i+1, self)
                     #E posibil sa fi existat deja si sa fi fost inchisa
+                    self.allFolds.append(new_fold)
                     if found_count < len(fold_states):
                         if fold_states[found_count]:
                             new_fold.fold(self)
                             new_fold.folded=True
+
                     new_ranges[start_line+1]=new_fold
                     found_count+=1
         
-        self.foldableRanges=new_ranges
-        #self.foldedLinesCount={}
-                    
-
+        # self.foldableRanges=new_ranges
+        # self.foldedLinesCount={}
+    
     def keyPressEvent(self, e):
+        # We don't need to emit textChangedWithIndex here anymore since we're using textChanged signalS
         super().keyPressEvent(e)
-        # We don't need to emit textChangedWithIndex here anymore since we're using textChanged signal
+        
+
         if e.key() != Qt.Key.Key_Down and e.key() != Qt.Key.Key_Up and e.key() != Qt.Key.Key_Right and e.key() != Qt.Key.Key_Left:
             self.up_to_date = False
 
     def event(self, e):
+        # when pressing  '}' 
+        #       self.updateFolds()
+
+        # if have deleted chars:
+        #   if { or } in deleted chars:
+        #       self.updateFolds()
+
         if e.type() == e.KeyPress and e.key() == Qt.Key.Key_Alt:
-            self.foldableRanges[6].toggleFold(self)
+            # self.foldableRanges[6].toggleFold(self)
+            self.update_folds()
+            print("Updated fold");
         return super().event(e)
 
     def emit_cursor_position(self):
@@ -534,6 +577,7 @@ class Editor(QWidget):
         
         # Emit initial cursor position
         self.text_edit.emit_cursor_position()
+        self.text_edit.update_folds()
 
     def format_code(self):
         code = self.text_edit.toPlainText()
