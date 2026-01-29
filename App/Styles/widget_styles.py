@@ -19,8 +19,14 @@ def load_editor_font():
     """Înregistrează fontul și returnează numele familiei."""
     font_id = QFontDatabase.addApplicationFont(ROBOTO_MONO_PATH)
     if font_id != -1:
-        return QFontDatabase.applicationFontFamilies(font_id)[0]
-    return "Monospace" # Fallback dacă eșuează
+        families = QFontDatabase.applicationFontFamilies(font_id)
+        if families:
+            return families[0]
+        # Font registered but no families available
+        print(f"Warning: Font loaded but no families found for: {ROBOTO_MONO_PATH}")
+    else:
+        print(f"Warning: Failed to load font from: {ROBOTO_MONO_PATH}")
+    return "Monospace"  # Fallback dacă eșuează
 
 #FONT_FAMILY = load_editor_font()
 # Editor style

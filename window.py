@@ -1,6 +1,8 @@
-﻿import glob
+import glob
 import logging
 import os
+import sys
+from pathlib import Path
 
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtCore import Qt
@@ -37,6 +39,22 @@ from App.Styles.window_styles import (
     MENU_BAR_STYLE
 )
 from App.Styles.colors import Colors
+
+
+def _get_svg_dir():
+    """Get the SVG directory path, handling both normal and frozen (PyInstaller) environments."""
+    if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
+        # Running in a PyInstaller bundle
+        return Path(sys._MEIPASS) / "SVGs"
+    else:
+        # Running in normal Python environment
+        return Path(__file__).resolve().parent / "SVGs"
+
+
+def make_icon(name: str) -> QIcon:
+    """Create a QIcon from an SVG file name using resolved absolute path."""
+    svg_path = _get_svg_dir() / name
+    return QIcon(str(svg_path))
 
 
 class Ui_MainWindow(QtCore.QObject):
@@ -816,38 +834,38 @@ class Ui_MainWindow(QtCore.QObject):
                 b.setCheckable(True)
                 i+=1
 
-        icons=[QIcon("./SVGs/shortcut.svg"),QIcon("./SVGs/settings.svg")]
+        icons=[make_icon("shortcut.svg"), make_icon("settings.svg")]
         add_group(["1","2"], icons)
         #Settings and Shortcut 
         self.buttonLayout.addSpacing(60)  
         # Open File, Open Folder, New File, Save File
-        icons=[QIcon("./SVGs/openfile.svg"),QIcon("./SVGs/openfolder.svg"),QIcon("./SVGs/newfile.svg"),QIcon("./SVGs/savefile.svg")]
+        icons=[make_icon("openfile.svg"), make_icon("openfolder.svg"), make_icon("newfile.svg"), make_icon("savefile.svg")]
         add_group(["3", "4", "5","6"],icons)
         self.buttonLayout.addSpacing(60)
         # Undo and Redo
-        icons=[QIcon("./SVGs/undo.svg"),QIcon("./SVGs/redo.svg")]
+        icons=[make_icon("undo.svg"), make_icon("redo.svg")]
         add_group(["7", "8"],icons)
         self.buttonLayout.addSpacing(60)
         # Cut, Copy, Paste, Select All
-        icons=[QIcon("./SVGs/cut.svg"),QIcon("./SVGs/copy.svg"),QIcon("./SVGs/paste.svg"),QIcon("./SVGs/selectall.svg")]
+        icons=[make_icon("cut.svg"), make_icon("copy.svg"), make_icon("paste.svg"), make_icon("selectall.svg")]
         add_group([ "9", "10", "11", "12"],icons)
         self.buttonLayout.addSpacing(60)
         # AI Chatbot
-        icons=[QIcon("./SVGs/aichat.svg")]
+        icons=[make_icon("aichat.svg")]
         add_group(["13"],icons)
         self.buttonLayout.addSpacing(60)
         # Open Terminal, Run Code, Stop Code
-        icons=[QIcon("./SVGs/terminal.svg"),QIcon("./SVGs/runcode.svg"),QIcon("./SVGs/stoprun.svg")]
+        icons=[make_icon("terminal.svg"), make_icon("runcode.svg"), make_icon("stoprun.svg")]
         add_group(["14", "15","16"],icons)
         self.buttonLayout.addSpacing(60)
-        icons=[QIcon("./SVGs/comment.svg"),QIcon("./SVGs/multiline.svg"),QIcon("./SVGs/format.svg")]
+        icons=[make_icon("comment.svg"), make_icon("multiline.svg"), make_icon("format.svg")]
         add_group(["17", "18", "19"],icons)  # Comment, Multi-line comment, Format
         self.buttonLayout.addSpacing(60)
         # Find, Replace 
-        icons=[QIcon("./SVGs/find.svg"),QIcon("./SVGs/replace.svg")]
+        icons=[make_icon("find.svg"), make_icon("replace.svg")]
         add_group(["20", "21"],icons)
         self.buttonLayout.addSpacing(60)
-        icons=[QIcon("./SVGs/zoomin.svg"),QIcon("./SVGs/zoomout.svg")]
+        icons=[make_icon("zoomin.svg"), make_icon("zoomout.svg")]
         add_group(["22", "23"],icons)  # Zoom In, Zoom Out
 
         # pune layout-ul în grid
