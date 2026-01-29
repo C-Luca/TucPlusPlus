@@ -96,6 +96,11 @@ class ButtonBuilder:
         self.component.setFixedWidth(width)
         return self
     
+    def set_focus_policy(self, policy) -> 'ButtonBuilder':
+        """Set the focus policy for the button."""
+        self.component.setFocusPolicy(policy)
+        return self
+    
     def build(self) -> QtWidgets.QPushButton:
         """Return the built button."""
         return self.component

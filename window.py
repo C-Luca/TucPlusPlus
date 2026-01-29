@@ -35,6 +35,7 @@ from App.Styles.window_styles import (
     SIDEBAR_CONTAINER_STYLE, SPLITTER_STYLE,
     MENU_BAR_STYLE
 )
+from App.Styles.colors import Colors
 
 
 class Ui_MainWindow(QtCore.QObject):
@@ -129,6 +130,12 @@ class Ui_MainWindow(QtCore.QObject):
         self.actionSettings = QtWidgets.QAction("Settings", MainWindow)
         self.actionConfigureShortcuts = QtWidgets.QAction("Configure Shortcuts", MainWindow)
         self.actionAbout = QtWidgets.QAction("About", MainWindow)
+        # Git actions
+        self.actionGitPull = QtWidgets.QAction("Pull", MainWindow)
+        self.actionGitPush = QtWidgets.QAction("Push", MainWindow)
+        self.actionGitStatus = QtWidgets.QAction("Status", MainWindow)
+        self.actionGitCommitPush = QtWidgets.QAction("Commit && Push", MainWindow)
+        self.actionGitBranches = QtWidgets.QAction("Branches...", MainWindow)
 
         # Wire actions to existing behavior (avoid breaking functionality).
         self.actionUndo.triggered.connect(lambda: editor.Utility_Functions.undo(self.plainTextEdit))
@@ -157,6 +164,12 @@ class Ui_MainWindow(QtCore.QObject):
             lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None
         )
         self.actionAbout.triggered.connect(self.show_about_dialog)
+        # Git action connections (git_manager is created later, so use lambdas with hasattr check)
+        self.actionGitPull.triggered.connect(lambda: self.git_manager.pull() if hasattr(self, 'git_manager') else None)
+        self.actionGitPush.triggered.connect(lambda: self.git_manager.push() if hasattr(self, 'git_manager') else None)
+        self.actionGitStatus.triggered.connect(lambda: self.git_manager.status() if hasattr(self, 'git_manager') else None)
+        self.actionGitCommitPush.triggered.connect(lambda: self.git_manager.commit_and_push() if hasattr(self, 'git_manager') else None)
+        self.actionGitBranches.triggered.connect(lambda: self.git_manager.show_branch_selector() if hasattr(self, 'git_manager') else None)
         self.actionBeginnerMode.toggled.connect(self.set_beginner_mode)
 
         # Build menus
@@ -181,6 +194,17 @@ class Ui_MainWindow(QtCore.QObject):
         self.menuCode.addAction(self.actionFormat)
 
         self.menuTools.addActions([self.actionSettings, self.actionConfigureShortcuts])
+        self.menuTools.addSeparator()
+        # Git submenu
+        self.menuGit = QtWidgets.QMenu("Git", self.menuTools)
+        self.menuGit.setStyleSheet(self.menu_style)
+        self.menuGit.addAction(self.actionGitPull)
+        self.menuGit.addAction(self.actionGitPush)
+        self.menuGit.addAction(self.actionGitStatus)
+        self.menuGit.addAction(self.actionGitCommitPush)
+        self.menuGit.addSeparator()
+        self.menuGit.addAction(self.actionGitBranches)
+        self.menuTools.addMenu(self.menuGit)
 
         self.menuRun.addAction(self.actionRun)
         self.menuRun.addAction(self.actionStop)
@@ -338,6 +362,7 @@ class Ui_MainWindow(QtCore.QObject):
             button.setObjectName(name)
             button.setStyleSheet(self.menu_button_style)
             button.setCursor(Qt.PointingHandCursor)
+            button.setFocusPolicy(Qt.NoFocus)  # Prevent focus retention to keep hover working
             button.setFixedHeight(48)
             self.sections.append(button)
             self.sectionLayout.addWidget(button)
@@ -457,12 +482,209 @@ class Ui_MainWindow(QtCore.QObject):
         self.menuShortestPath.setStyleSheet(self.menu_style)
         self.menuOther.setStyleSheet(self.menu_style)
       
+    def _setup_menu_button(self, button, menu):
+        """
+        Set up a button with hover-zone menu behavior.
+        Each widget (button, menu, submenu) has its own tight hover box.
+        Bridge zones connect parent menus to their submenus for smooth navigation.
+        """
+        # Store references and state on the button
+        button._hover_menu = menu
+        button._menu_visible = False
+        button._submenu_map = {}  # Maps submenu -> parent menu
+        
+        # Timer for checking cursor position (fast interval for responsiveness)
+        button._close_timer = QtCore.QTimer()
+        button._close_timer.setSingleShot(True)
+        button._close_timer.setInterval(30)  # Fast check interval for snappy response
+        
+        # Highlighted style for when menu is open
+        highlighted_style = self.menu_button_style.replace(
+            "QPushButton {",
+            "QPushButton { background-color: " + Colors.ACCENT + "; color: " + Colors.PRIMARY + "; border: 2px solid " + Colors.PRIMARY + ";",
+            1
+        )
+        
+        def get_widget_box(widget, margin=8):
+            """Get the global bounding box of a widget with margin."""
+            rect = widget.rect()
+            global_rect = QtCore.QRect(
+                widget.mapToGlobal(rect.topLeft()),
+                widget.mapToGlobal(rect.bottomRight())
+            )
+            return global_rect.adjusted(-margin, -margin, margin, margin)
+        
+        def get_bridge_zone(parent_menu, submenu):
+            """
+            Get the bridge zone between a parent menu and its submenu.
+            This is the horizontal area connecting them for smooth navigation.
+            """
+            if not parent_menu.isVisible() or not submenu.isVisible():
+                return None
+            
+            parent_rect = get_widget_box(parent_menu, margin=0)
+            submenu_rect = get_widget_box(submenu, margin=0)
+            
+            # Determine if submenu is to the right or left of parent
+            if submenu_rect.left() >= parent_rect.right() - 10:
+                # Submenu is to the right
+                bridge = QtCore.QRect(
+                    parent_rect.right() - 5,
+                    max(parent_rect.top(), submenu_rect.top()) - 10,
+                    submenu_rect.left() - parent_rect.right() + 15,
+                    min(parent_rect.bottom(), submenu_rect.bottom()) - max(parent_rect.top(), submenu_rect.top()) + 20
+                )
+            else:
+                # Submenu is to the left
+                bridge = QtCore.QRect(
+                    submenu_rect.right() - 5,
+                    max(parent_rect.top(), submenu_rect.top()) - 10,
+                    parent_rect.left() - submenu_rect.right() + 15,
+                    min(parent_rect.bottom(), submenu_rect.bottom()) - max(parent_rect.top(), submenu_rect.top()) + 20
+                )
+            
+            return bridge
+        
+        def is_cursor_in_zone():
+            """Check if cursor is within any widget's box or bridge zone."""
+            cursor_pos = QtGui.QCursor.pos()
+            
+            # Check button (with slightly larger margin for the trigger area)
+            btn_box = get_widget_box(button, margin=10)
+            if btn_box.contains(cursor_pos):
+                return True
+            
+            if not button._menu_visible:
+                return False
+            
+            # Check main menu
+            if menu.isVisible():
+                menu_box = get_widget_box(menu, margin=8)
+                if menu_box.contains(cursor_pos):
+                    return True
+                
+                # Check bridge from button to menu
+                btn_rect = get_widget_box(button, margin=0)
+                menu_rect = get_widget_box(menu, margin=0)
+                # Vertical bridge between button and menu
+                bridge_btn_menu = QtCore.QRect(
+                    min(btn_rect.left(), menu_rect.left()),
+                    btn_rect.bottom() - 5,
+                    max(btn_rect.width(), menu_rect.width()),
+                    menu_rect.top() - btn_rect.bottom() + 15
+                )
+                if bridge_btn_menu.contains(cursor_pos):
+                    return True
+            
+            # Check each submenu and its bridge to parent
+            for submenu, parent in button._submenu_map.items():
+                if submenu.isVisible():
+                    submenu_box = get_widget_box(submenu, margin=8)
+                    if submenu_box.contains(cursor_pos):
+                        return True
+                    
+                    # Check bridge zone between parent and submenu
+                    bridge = get_bridge_zone(parent, submenu)
+                    if bridge and bridge.contains(cursor_pos):
+                        return True
+            
+            return False
+        
+        def check_and_close():
+            """Close menu if cursor is not in any hover zone."""
+            if not is_cursor_in_zone():
+                menu.hide()
+                button._menu_visible = False
+                button.setStyleSheet(self.menu_button_style)
+            else:
+                # Cursor is still in a zone, check again later
+                button._close_timer.start()
+        
+        button._close_timer.timeout.connect(check_and_close)
+        
+        def show_menu():
+            """Show the menu below the button."""
+            # If menu is already visible, hide it (toggle behavior)
+            if button._menu_visible:
+                menu.hide()
+                return
+            
+            pos = button.mapToGlobal(button.rect().bottomLeft())
+            menu.popup(pos)
+            button._menu_visible = True
+            button.setStyleSheet(highlighted_style)
+            # Start monitoring after a short delay to let menu fully appear
+            QtCore.QTimer.singleShot(50, lambda: button._close_timer.start())
+        
+        def on_menu_hidden():
+            """Handle menu being hidden (e.g., after action triggered)."""
+            button._menu_visible = False
+            button._close_timer.stop()
+            button.setStyleSheet(self.menu_button_style)
+        
+        def on_hover_enter():
+            """Called when cursor enters a tracked widget - stop close timer."""
+            if button._menu_visible:
+                button._close_timer.stop()
+        
+        def on_hover_leave():
+            """Called when cursor leaves a tracked widget - check immediately."""
+            if button._menu_visible:
+                # Check immediately for snappy response
+                QtCore.QTimer.singleShot(0, check_and_close)
+        
+        # Event filter to detect hover enter/leave
+        class HoverEventFilter(QtCore.QObject):
+            def __init__(self, parent, enter_cb, leave_cb):
+                super().__init__(parent)
+                self._enter_cb = enter_cb
+                self._leave_cb = leave_cb
+            
+            def eventFilter(self, obj, event):
+                if event.type() == QtCore.QEvent.Enter:
+                    self._enter_cb()
+                elif event.type() == QtCore.QEvent.Leave:
+                    self._leave_cb()
+                return False
+        
+        # Build submenu -> parent mapping recursively
+        def map_submenus(parent_menu):
+            """Map each submenu to its parent menu."""
+            for action in parent_menu.actions():
+                submenu = action.menu()
+                if submenu is not None:
+                    button._submenu_map[submenu] = parent_menu
+                    map_submenus(submenu)
+        
+        map_submenus(menu)
+        
+        # Install event filter on button
+        button._event_filter = HoverEventFilter(button, on_hover_enter, on_hover_leave)
+        button.installEventFilter(button._event_filter)
+        
+        # Install event filter on main menu
+        menu._event_filter = HoverEventFilter(menu, on_hover_enter, on_hover_leave)
+        menu.installEventFilter(menu._event_filter)
+        
+        # Install event filter on all submenus
+        for submenu in button._submenu_map.keys():
+            submenu._event_filter = HoverEventFilter(submenu, on_hover_enter, on_hover_leave)
+            submenu.installEventFilter(submenu._event_filter)
+        
+        # Connect menu hidden signal
+        menu.aboutToHide.connect(on_menu_hidden)
+        
+        # Connect button click to show menu
+        button.clicked.connect(show_menu)
+
     def connect_buttons(self):
+        # Store menus as instance attributes so they persist
         for button in self.sections:
             if button.objectName() == "File":
-                button.setMenu(self.fileMenu) # Existing File menu
+                self.fileMenu.setStyleSheet(self.menu_style)
+                self._setup_menu_button(button, self.fileMenu)
             elif button.objectName() == "Edit":
-                edit_menu = QtWidgets.QMenu(button)
+                edit_menu = QtWidgets.QMenu(self.centralwidget)
                 edit_menu.addAction("Undo", lambda: editor.Utility_Functions.undo(self.plainTextEdit))
                 edit_menu.addAction("Redo", lambda: editor.Utility_Functions.redo(self.plainTextEdit))
                 edit_menu.addSeparator()
@@ -471,9 +693,10 @@ class Ui_MainWindow(QtCore.QObject):
                 edit_menu.addAction("Paste", lambda: editor.Utility_Functions.paste(self.plainTextEdit))
                 edit_menu.addAction("Select All", lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
                 edit_menu.setStyleSheet(self.menu_style)
-                button.setMenu(edit_menu)
+                self._edit_menu = edit_menu  # Keep reference
+                self._setup_menu_button(button, edit_menu)
             elif button.objectName() == "View":
-                view_menu = QtWidgets.QMenu(button)
+                view_menu = QtWidgets.QMenu(self.centralwidget)
                 view_menu.addAction("Toggle Terminal", self.toggle_tab_widget)
                 view_menu.addAction("Toggle Explorer", self.toggle_sidebar)
                 # Add zoom actions if editor.Utility_Functions has them
@@ -512,47 +735,60 @@ class Ui_MainWindow(QtCore.QObject):
                     logging.exception("Error building themes menu: %s", e)
 
                 view_menu.setStyleSheet(self.menu_style)
-                button.setMenu(view_menu)
+                self._view_menu = view_menu  # Keep reference
+                self._setup_menu_button(button, view_menu)
             elif button.objectName() == "Code":
-                button.setMenu(self.algorithmsMenu) # Existing Code menu (Algorithms)
+                self.algorithmsMenu.setStyleSheet(self.menu_style)
+                self._setup_menu_button(button, self.algorithmsMenu)
             elif button.objectName() == "Run":
-                run_menu = QtWidgets.QMenu(button)
+                run_menu = QtWidgets.QMenu(self.centralwidget)
                 run_menu.addAction("Run Code", lambda: self.code_runner.run_code())
                 run_menu.addAction("Stop Running", lambda: Code_Runner.abort_run(self.code_runner))
                 run_menu.setStyleSheet(self.menu_style)
-                button.setMenu(run_menu)
+                self._run_menu = run_menu  # Keep reference
+                self._setup_menu_button(button, run_menu)
             elif button.objectName() == "Tools":
-                tools_menu = QtWidgets.QMenu(button)
+                tools_menu = QtWidgets.QMenu(self.centralwidget)
                 tools_menu.addAction("Settings", lambda: self.show_settings_dialog(MainWindow=self.centralwidget.window()))
-                tools_menu.addAction("Configure Shortcuts", lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None) 
+                tools_menu.addAction("Configure Shortcuts", lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None)
+                tools_menu.addSeparator()
+                # Git commands submenu
+                git_menu = QtWidgets.QMenu("Git", tools_menu)
+                git_menu.addAction("Pull", lambda: self.git_manager.pull() if hasattr(self, 'git_manager') else None)
+                git_menu.addAction("Push", lambda: self.git_manager.push() if hasattr(self, 'git_manager') else None)
+                git_menu.addAction("Status", lambda: self.git_manager.status() if hasattr(self, 'git_manager') else None)
+                git_menu.addAction("Commit && Push", lambda: self.git_manager.commit_and_push() if hasattr(self, 'git_manager') else None)
+                git_menu.addSeparator()
+                git_menu.addAction("Branches...", lambda: self.git_manager.show_branch_selector() if hasattr(self, 'git_manager') else None)
+                git_menu.setStyleSheet(self.menu_style)
+                tools_menu.addMenu(git_menu)
                 tools_menu.setStyleSheet(self.menu_style)
-                button.setMenu(tools_menu)
-            # Add more menus for "Navigate", "Window", "Help" as needed
-            # For "Logo", you might want a different action, like showing an about dialog.
+                self._tools_menu = tools_menu  # Keep reference
+                self._setup_menu_button(button, tools_menu)
+            # For "Logo", no menu needed
             elif button.objectName() == "Logo":
-                # Example: Show an about dialog or link to a website
-                pass # Implement desired action for Logo button
+                pass  # Logo button has no dropdown
             elif button.objectName() == "Navigate":
-                # Example: Add find/replace actions
-                navigate_menu = QtWidgets.QMenu(button)
+                navigate_menu = QtWidgets.QMenu(self.centralwidget)
                 navigate_menu.addAction("Find", self.show_find_dialog)
                 navigate_menu.addAction("Replace", self.show_replace_dialog)
                 navigate_menu.setStyleSheet(self.menu_style)
-                button.setMenu(navigate_menu)
+                self._navigate_menu = navigate_menu  # Keep reference
+                self._setup_menu_button(button, navigate_menu)
             elif button.objectName() == "Window":
-                window_menu = QtWidgets.QMenu(button)
+                window_menu = QtWidgets.QMenu(self.centralwidget)
                 if hasattr(editor.Utility_Functions, 'zoom_in') and hasattr(editor.Utility_Functions, 'zoom_out'):
                     window_menu.addAction("Zoom In", lambda: editor.Utility_Functions.zoom_in(self.plainTextEdit))
                     window_menu.addAction("Zoom Out", lambda: editor.Utility_Functions.zoom_out(self.plainTextEdit))
-                # Add other window management actions if needed
                 window_menu.setStyleSheet(self.menu_style)
-                button.setMenu(window_menu)
+                self._window_menu = window_menu  # Keep reference
+                self._setup_menu_button(button, window_menu)
             elif button.objectName() == "Help":
-                help_menu = QtWidgets.QMenu(button)
+                help_menu = QtWidgets.QMenu(self.centralwidget)
                 help_menu.addAction("About", self.show_about_dialog)
-                # Add other help actions if needed (e.g., View Documentation)
                 help_menu.setStyleSheet(self.menu_style)
-                button.setMenu(help_menu)
+                self._help_menu = help_menu  # Keep reference
+                self._setup_menu_button(button, help_menu)
 
     def setup_buttons(self):
         # Shortcut Buttons (Area 2)
@@ -570,6 +806,7 @@ class Ui_MainWindow(QtCore.QObject):
                 b = ButtonBuilder(label).set_name(label)\
                     .set_style(self.number_bar_button_style)\
                     .set_cursor(Qt.PointingHandCursor)\
+                    .set_focus_policy(Qt.NoFocus)\
                     .build()
                 self.buttonLayout.addWidget(b)
                 self.buttons.append(b)
