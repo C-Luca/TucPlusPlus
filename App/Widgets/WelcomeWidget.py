@@ -159,4 +159,3 @@ class WelcomeWidget(QWidget):
                 self.ui.code_runner.run_code()
         except Exception as e:
             logging.exception("WelcomeWidget._open_template error: %s", e)
-
