@@ -14,6 +14,11 @@ from App.Widgets.InfoWidget import SymbolTree, VerticalCollapsibleWidget
 from App.Widgets.AiChatWidget import ChatWidget
 from App.Widgets.ProblemsWidget import ProblemsWidget, Problem
 
+# Note: FormatWorker, CompletionPopup, and EditorUtils have been extracted to:
+# - App.Helpers.CodeFormatter.FormatWorker
+# - App.Widgets.CompletionPopup.CompletionPopup
+# - App.Helpers.EditorUtils.EditorUtils
+# The classes below are kept for backward compatibility.
 
 Log = logger.Logger("lsp.log")
 
@@ -631,13 +636,7 @@ class Editor(QWidget):
         self.Lsp.shutdown()
         self.setup_lsp()
 
-        # self.text_edit.setStyleSheet(style.EDITOR_STYLE)
-        # font = self.text_edit.font()
-        # font.setPointSize(style.EDITOR_FONT_SIZE)
-        # self.text_edit.setFont(font)
-
         self.text_edit.ignore_text_changed = False
-    
         self.text_edit.apply_style()
         
         # Emit initial cursor position

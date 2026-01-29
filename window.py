@@ -11,7 +11,6 @@ from App.Widgets.CustomTitleBar import CustomTitleBar
 
 from App.Helpers.FileSystem.folder_open import initialize_sidebar_and_splitter, open_folder
 import App.Helpers.FileSystem.FileTab as FileTab, App.Widgets.editor as editor
-from App.Widgets.AiChatWidget import ChatWidget
 import App.Helpers.FileSystem.file_methods as fm
 from App.Helpers.GitIntegration import GitManager
 from App.Widgets.FindReplaceDialog import FindDialog
@@ -22,6 +21,20 @@ from App.Widgets.StatusBar import StatusBar
 from Highlighter.theme import HighlighterThemeFactory
 from App.Widgets.WelcomeWidget import WelcomeWidget
 from App.Widgets.CommandPalette import CommandPaletteDialog
+from App.UI.ButtonBuilder import ButtonBuilder
+from App.Widgets.Dialogs.CustomInputDialog import CustomInputDialog
+
+# Import centralized styles
+from App.Styles.window_styles import (
+    MENU_BUTTON_STYLE, MENU_STYLE, NUMBER_BAR_BUTTON_STYLE,
+    TOOLBAR_BUTTON_STYLE, TOOLBAR_PRIMARY_BUTTON_STYLE,
+    TAB_WIDGET_STYLE, TREE_VIEW_STYLE, SIDEBAR_HEADER_STYLE,
+    SIDEBAR_ICON_BAR_STYLE, EXPLORER_SEARCH_STYLE,
+    MOVE_BUTTON_STYLE, CLOSE_BUTTON_STYLE,
+    ROOT_FOLDER_LABEL_STYLE, EXPLORER_TITLE_STYLE,
+    SIDEBAR_CONTAINER_STYLE, SPLITTER_STYLE,
+    MENU_BAR_STYLE
+)
 
 
 class Ui_MainWindow(QtCore.QObject):
@@ -51,125 +64,12 @@ class Ui_MainWindow(QtCore.QObject):
         ZOOM_IN = 21
         ZOOM_OUT = 22
 
-    # Add these styles at the top of your class
-    menu_button_style = """
-    QPushButton {
-        background-color: #344955;
-        color: #78A083;
-        border: 2px solid #78A083;
-        border-radius: 15px;
-        padding: 5px 5px;
-        font-size: 22px;
-        font-family: 'Roboto Mono', 'Roboto', monospace;
-        min-width: 15px;
-        min-height: 10px;
-    }
-    QPushButton:hover, QPushButton:checked {
-        background-color: #78A083;
-        color: #344955;
-        border: 2px solid #344955;
-    }
-    QPushButton::menu-indicator {
-        image: none;
-        width: 0px;
-        height: 0px;
-    }
-    """
-    
-    section_layout_style = """
-    QHBoxLayout {
-        background-color: #23272b;
-        }
-    """
-
-    menu_style = """
-    QMenu {
-        background-color: #344955;
-        border: 2px solid #78A083;
-        border-radius: 10px;
-        padding: 8px;
-        min-width: 200px;
-    }
-    QMenu::item {
-        background-color: transparent;
-        color: #78A083;
-        padding: 8px 24px;
-        border-radius: 8px;
-        min-width: 180px;
-    }
-    QMenu::item:selected {
-        background-color: #78A083;
-        color: #344955;
-    }
-    """
-
-    number_bar_button_style = '''
-    QPushButton#shortcutButton {
-        background-color: #344955 !important;
-        color: #78A083;
-        border: none;
-        border-radius: 8px;
-        padding: 6px 0px;
-        font-size: 16px;
-        min-width: 120px;
-        min-height: 36px;
-        margin: 2px 0px;
-    }
-    QPushButton#shortcutButton:hover, QPushButton#shortcutButton:checked {
-        background-color: #78A083 !important;
-        color: #344955;
-    }
-    '''
-
-    toolbar_button_style = """
-    QPushButton {
-        background-color: #23272b;
-        color: #e0e0e0;
-        border: 1px solid #2d323b;
-        border-radius: 8px;
-        padding: 6px 10px;
-        font-size: 14px;
-        min-height: 34px;
-    }
-    QPushButton:hover {
-        background-color: #2d323b;
-        border-color: #3a404a;
-    }
-    QPushButton:pressed {
-        background-color: #1f232a;
-    }
-    QPushButton:disabled {
-        color: #8a8f98;
-        border-color: #2a2f37;
-        background-color: #23272b;
-    }
-    """
-
-    toolbar_primary_button_style = """
-    QPushButton {
-        background-color: #78A083;
-        color: #1b1f24;
-        border: 1px solid #78A083;
-        border-radius: 8px;
-        padding: 6px 12px;
-        font-size: 14px;
-        font-weight: 600;
-        min-height: 34px;
-    }
-    QPushButton:hover {
-        background-color: #8fb59a;
-        border-color: #8fb59a;
-    }
-    QPushButton:pressed {
-        background-color: #6a8f77;
-        border-color: #6a8f77;
-    }
-    QPushButton:disabled {
-        color: #344955;
-        background-color: #5f7f6a;
-        border-color: #5f7f6a;
-    }
-    """
+    # Style references from centralized module
+    menu_button_style = MENU_BUTTON_STYLE
+    menu_style = MENU_STYLE
+    number_bar_button_style = NUMBER_BAR_BUTTON_STYLE
+    toolbar_button_style = TOOLBAR_BUTTON_STYLE
+    toolbar_primary_button_style = TOOLBAR_PRIMARY_BUTTON_STYLE
 
     def setup_menu_bar(self, MainWindow):
         # Beginner mode toggle (default ON)
@@ -186,24 +86,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.menu_bar = QtWidgets.QMenuBar()
         self.menu_bar.setNativeMenuBar(False)
         self.menu_bar.setFixedHeight(26)
-        self.menu_bar.setStyleSheet("""
-            QMenuBar {
-                background: #23272b;
-                color: #e0e0e0;
-                padding: 0px 6px;
-                border-bottom: 1px solid #1e222a;
-                font-size: 13px;
-            }
-            QMenuBar::item {
-                background: transparent;
-                padding: 5px 8px;
-                margin: 0px 2px;
-                border-radius: 6px;
-            }
-            QMenuBar::item:selected {
-                background: #2d323b;
-            }
-        """)
+        self.menu_bar.setStyleSheet(MENU_BAR_STYLE)
 
         # Reuse existing File menu/actions created by add_algorithms_menu()
         self.fileMenu.setTitle("File")
@@ -433,243 +316,6 @@ class Ui_MainWindow(QtCore.QObject):
                 self.document_stack.setCurrentWidget(self.welcome_widget)
         except Exception as e:
             logging.exception("Failed to show welcome view: %s", e)
-
-    def add_sections(self):
-                # Sections (Zona 1)
-        self.sectionLayout = QtWidgets.QHBoxLayout()
-        self.sectionLayout.setSpacing(15)  # distanțiere mai mare între butoane
-        self.sections = []
-
-        # Section names
-        self.section_names = [
-            "Logo", "File", "Edit", "View", "Navigate", 
-            "Code", "Tools", "Run", "Window", "Help"
-        ]
-
-        # Bbutton for each section
-        for name in self.section_names:
-            button = ButtonBuilder(name).set_name(name)\
-                    .set_style(self.menu_button_style)\
-                    .set_cursor(Qt.PointingHandCursor)\
-                    .build()
-
-            # button = QtWidgets.QPushButton(name)
-            # button.setObjectName(name)
-            # button.setStyleSheet(self.menu_button_style)  # Apply style
-            self.sections.append(button)
-            self.sectionLayout.addWidget(button)
-
-    def add_algorithms_menu(self, MainWindow):
-        self.fileMenu = QtWidgets.QMenu()
-        self.actionNewFile = QtWidgets.QAction(MainWindow)
-        self.actionNewFile.setObjectName("actionNewFile")
-        self.actionOpenFile = QtWidgets.QAction(MainWindow)
-        self.actionOpenFile.setObjectName("actionOpenFile")
-        self.actionSaveFile = QtWidgets.QAction(MainWindow)
-        self.actionSaveFile.setObjectName("actionSaveFile")
-        self.actionSaveFileAs = QtWidgets.QAction(MainWindow)
-        self.actionSaveFileAs.setObjectName("actionSaveFileAs")
-        self.actionOpenFolder = QtWidgets.QAction(MainWindow)
-        self.actionOpenFolder.setObjectName("actionOpenFolder")
-
-        self.fileMenu.addAction(self.actionNewFile)
-        self.fileMenu.addAction(self.actionOpenFile)
-        self.fileMenu.addAction(self.actionSaveFile)
-        self.fileMenu.addAction(self.actionSaveFileAs)
-        self.fileMenu.addAction(self.actionOpenFolder)
-
-        #Alg de Sortare
-        self.algorithmsMenu = QtWidgets.QMenu()
-        self.menuSorting = QtWidgets.QMenu("Sorting", self.algorithmsMenu)
-        self.actionBubbleSort = QtWidgets.QAction(MainWindow)
-        self.actionBubbleSort.setObjectName("actionBubbleSort")
-        self.actionInsertionSort = QtWidgets.QAction(MainWindow)
-        self.actionInsertionSort.setObjectName("actionInsertionSort")
-        self.actionQuickSort = QtWidgets.QAction(MainWindow)
-        self.actionQuickSort.setObjectName("actionQuickSort")
-        self.actionMergeSort = QtWidgets.QAction(MainWindow)
-        self.actionMergeSort.setObjectName("actionMergeSort")
-        self.menuSorting.addAction(self.actionBubbleSort)
-        self.menuSorting.addAction(self.actionInsertionSort)
-        self.menuSorting.addAction(self.actionQuickSort)
-        self.menuSorting.addAction(self.actionMergeSort)
-
-        #Alg de Cautare
-        self.menuSearching = QtWidgets.QMenu("Searching", self.algorithmsMenu)
-        self.actionBinarySearch = QtWidgets.QAction(MainWindow)
-        self.actionBinarySearch.setObjectName("actionBinarySearch")
-        self.actionLinearSearch = QtWidgets.QAction(MainWindow)
-        self.actionLinearSearch.setObjectName("actionLinearSearch")
-        self.menuSearching.addAction(self.actionBinarySearch)
-        self.menuSearching.addAction(self.actionLinearSearch)
-
-        #Structuri de Date
-        self.menuDataStructures = QtWidgets.QMenu("Data Structures", self.algorithmsMenu)
-        self.actionLinkedList = QtWidgets.QAction(MainWindow)
-        self.actionLinkedList.setObjectName("actionLinkedList")
-        self.actionStack = QtWidgets.QAction(MainWindow)
-        self.actionStack.setObjectName("actionStack")
-        self.actionQueue = QtWidgets.QAction(MainWindow)
-        self.actionQueue.setObjectName("actionQueue")
-        self.menuDataStructures.addAction(self.actionLinkedList)
-        self.menuDataStructures.addAction(self.actionStack)
-        self.menuDataStructures.addAction(self.actionQueue)
-
-        #Alg de Grafuri
-        self.menuGraphAlgorithms = QtWidgets.QMenu("Graph Algorithms", self.algorithmsMenu)
-        self.actionBFS = QtWidgets.QAction(MainWindow)
-        self.actionBFS.setObjectName("actionBFS")
-        self.actionDFS = QtWidgets.QAction(MainWindow)
-        self.actionDFS.setObjectName("actionDFS")
-        self.menuGraphAlgorithms.addAction(self.actionBFS)
-        self.menuGraphAlgorithms.addAction(self.actionDFS)
-
-        #Alg de Programare Dinamica
-        self.menuDynamicProgramming = QtWidgets.QMenu("Dynamic Programming", self.algorithmsMenu)
-        self.actionFibonacci = QtWidgets.QAction(MainWindow)
-        self.actionFibonacci.setObjectName("actionFibonacci")
-        self.actionKnapsack = QtWidgets.QAction(MainWindow)
-        self.actionKnapsack.setObjectName("actionKnapsack")
-        self.menuDynamicProgramming.addAction(self.actionFibonacci)
-        self.menuDynamicProgramming.addAction(self.actionKnapsack)
-
-        #Alg de tip Shortest Path
-        self.menuShortestPath = QtWidgets.QMenu("Shortest Path", self.algorithmsMenu)
-        self.actionDijkstra = QtWidgets.QAction(MainWindow)
-        self.actionDijkstra.setObjectName("actionDijkstra")
-        self.actionFloydWarshall = QtWidgets.QAction(MainWindow)
-        self.actionFloydWarshall.setObjectName("actionFloydWarshall")
-        self.actionBellmanFord = QtWidgets.QAction(MainWindow)
-        self.actionBellmanFord.setObjectName("actionBellmanFord")
-        self.menuShortestPath.addAction(self.actionDijkstra)
-        self.menuShortestPath.addAction(self.actionFloydWarshall)
-        self.menuShortestPath.addAction(self.actionBellmanFord)
-
-        #Alg Diversi
-        self.menuOther = QtWidgets.QMenu("Other", self.algorithmsMenu)
-        self.actionPrimeCheck = QtWidgets.QAction(MainWindow)
-        self.actionPrimeCheck.setObjectName("actionPrimeCheck")
-        self.actionGCD = QtWidgets.QAction(MainWindow)
-        self.actionGCD.setObjectName("actionGCD")
-        self.menuOther.addAction(self.actionPrimeCheck)
-        self.menuOther.addAction(self.actionGCD)
-
-        # Add submenus to the Algorithms menu
-        self.algorithmsMenu.addMenu(self.menuSorting)
-        self.algorithmsMenu.addMenu(self.menuSearching)
-        self.algorithmsMenu.addMenu(self.menuDataStructures)
-        self.algorithmsMenu.addMenu(self.menuGraphAlgorithms)
-        self.algorithmsMenu.addMenu(self.menuDynamicProgramming)
-        self.algorithmsMenu.addMenu(self.menuShortestPath)
-        self.algorithmsMenu.addMenu(self.menuOther)
-
-        # Apply styles to menus and submenus
-        self.fileMenu.setStyleSheet(self.menu_style)
-        self.algorithmsMenu.setStyleSheet(self.menu_style)
-        self.menuSorting.setStyleSheet(self.menu_style)
-        self.menuSearching.setStyleSheet(self.menu_style)
-        self.menuDataStructures.setStyleSheet(self.menu_style)
-        self.menuGraphAlgorithms.setStyleSheet(self.menu_style)
-        self.menuDynamicProgramming.setStyleSheet(self.menu_style)
-        self.menuShortestPath.setStyleSheet(self.menu_style)
-        self.menuOther.setStyleSheet(self.menu_style)
-      
-    def connect_buttons(self):
-        for button in self.sections:
-            if button.objectName() == "File":
-                button.setMenu(self.fileMenu) # Existing File menu
-            elif button.objectName() == "Edit":
-                edit_menu = QtWidgets.QMenu(button)
-                edit_menu.addAction("Undo", lambda: editor.Utility_Functions.undo(self.plainTextEdit))
-                edit_menu.addAction("Redo", lambda: editor.Utility_Functions.redo(self.plainTextEdit))
-                edit_menu.addSeparator()
-                edit_menu.addAction("Cut", lambda: editor.Utility_Functions.cut(self.plainTextEdit))
-                edit_menu.addAction("Copy", lambda: editor.Utility_Functions.copy(self.plainTextEdit))
-                edit_menu.addAction("Paste", lambda: editor.Utility_Functions.paste(self.plainTextEdit))
-                edit_menu.addAction("Select All", lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
-                edit_menu.setStyleSheet(self.menu_style)
-                button.setMenu(edit_menu)
-            elif button.objectName() == "View":
-                view_menu = QtWidgets.QMenu(button)
-                view_menu.addAction("Toggle Terminal", self.toggle_tab_widget)
-                view_menu.addAction("Toggle Explorer", self.toggle_sidebar)
-                # Add zoom actions if editor.Utility_Functions has them
-                if hasattr(editor.Utility_Functions, 'zoom_in') and hasattr(editor.Utility_Functions, 'zoom_out'):
-                    view_menu.addSeparator()
-                    view_menu.addAction("Zoom In", lambda: editor.Utility_Functions.zoom_in(self.plainTextEdit))
-                    view_menu.addAction("Zoom Out", lambda: editor.Utility_Functions.zoom_out(self.plainTextEdit))
-                
-                try:
-                    parent_widget = getattr(self, 'centralwidget', None)
-                    themes_menu = QtWidgets.QMenu("Themes", view_menu)
-                    # safe call to factory
-                    get_themes = getattr(HighlighterThemeFactory, "get_available_themes", None)
-                    themes = []
-                    if callable(get_themes):
-                        try:
-                            themes = get_themes()
-                        except Exception as e:
-                            logging.exception("Error getting themes: %s", e)
-
-                    if not themes:
-                        no_action = QtWidgets.QAction("No themes available", parent_widget)
-                        no_action.setEnabled(False)
-                        themes_menu.addAction(no_action)
-                    else:
-                        for theme_name in themes:
-                            display_name = theme_name.replace('_', ' ').title()
-                            action = QtWidgets.QAction(display_name, parent_widget)
-                            # capture theme_name and call apply
-                            action.triggered.connect(lambda checked, tn=theme_name: self.apply_theme_to_editor(tn))
-                            themes_menu.addAction(action)
-                    
-                    themes_menu.setStyleSheet(self.menu_style)
-                    view_menu.addMenu(themes_menu)
-                except Exception as e:
-                    logging.exception("Error building themes menu: %s", e)
-
-                view_menu.setStyleSheet(self.menu_style)
-                button.setMenu(view_menu)
-            elif button.objectName() == "Code":
-                button.setMenu(self.algorithmsMenu) # Existing Code menu (Algorithms)
-            elif button.objectName() == "Run":
-                run_menu = QtWidgets.QMenu(button)
-                run_menu.addAction("Run Code", lambda: self.code_runner.run_code())
-                run_menu.addAction("Stop Running", lambda: Code_Runner.abort_run(self.code_runner))
-                run_menu.setStyleSheet(self.menu_style)
-                button.setMenu(run_menu)
-            elif button.objectName() == "Tools":
-                tools_menu = QtWidgets.QMenu(button)
-                tools_menu.addAction("Settings", lambda: self.show_settings_dialog(MainWindow=self.centralwidget.window()))
-                tools_menu.addAction("Configure Shortcuts", lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None) 
-                tools_menu.setStyleSheet(self.menu_style)
-                button.setMenu(tools_menu)
-            # Add more menus for "Navigate", "Window", "Help" as needed
-            # For "Logo", you might want a different action, like showing an about dialog.
-            elif button.objectName() == "Logo":
-                # Example: Show an about dialog or link to a website
-                pass # Implement desired action for Logo button
-            elif button.objectName() == "Navigate":
-                # Example: Add find/replace actions
-                navigate_menu = QtWidgets.QMenu(button)
-                navigate_menu.addAction("Find", self.show_find_dialog)
-                navigate_menu.addAction("Replace", self.show_replace_dialog)
-                navigate_menu.setStyleSheet(self.menu_style)
-                button.setMenu(navigate_menu)
-            elif button.objectName() == "Window":
-                window_menu = QtWidgets.QMenu(button)
-                if hasattr(editor.Utility_Functions, 'zoom_in') and hasattr(editor.Utility_Functions, 'zoom_out'):
-                    window_menu.addAction("Zoom In", lambda: editor.Utility_Functions.zoom_in(self.plainTextEdit))
-                    window_menu.addAction("Zoom Out", lambda: editor.Utility_Functions.zoom_out(self.plainTextEdit))
-                # Add other window management actions if needed
-                window_menu.setStyleSheet(self.menu_style)
-                button.setMenu(window_menu)
-            elif button.objectName() == "Help":
-                help_menu = QtWidgets.QMenu(button)
-                help_menu.addAction("About", self.show_about_dialog)
-                # Add other help actions if needed (e.g., View Documentation)
-                help_menu.setStyleSheet(self.menu_style)
-                button.setMenu(help_menu)
 
     def add_sections(self):
         # Dedicated widget to keep the top command bar height stable
@@ -957,9 +603,6 @@ class Ui_MainWindow(QtCore.QObject):
         # pune layout-ul în grid
         self.gridLayout.addLayout(self.buttonLayout, 4, 0, 1, 2)
         
-    def put_svg_icon(self):
-        # self.buttons[2].setIcon(QtGui.QIcon("svg/New_file.svg"))
-        pass
         
     def connect_buttons_list(self, MainWindow):
         BI = self.ButtonIndex  # Shorthand for button indices
@@ -1034,12 +677,8 @@ class Ui_MainWindow(QtCore.QObject):
         except Exception as e:
             logging.exception("Failed to bind code runner UI buttons: %s", e)
 
-        # # și legi semnalele de care ai nevoie
-        # self.buttons[17].clicked.connect(self.code_runner.abort_run)
-
     def zoomIn(self):
         editor.Utility_Functions.zoom_in(self.plainTextEdit)
-
         
     def zoomOut(self):
         editor.Utility_Functions.zoom_out(self.plainTextEdit)
@@ -1139,68 +778,23 @@ class Ui_MainWindow(QtCore.QObject):
         # Create header (compact, modern)
         self.sidebar_header = QtWidgets.QWidget()
         self.sidebar_header.setFixedHeight(48)
-        self.sidebar_header.setStyleSheet("""
-            QWidget {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #23272b, stop:1 #263445);
-                border-bottom: 2px solid #1e222a;
-                padding-top: 8px;
-                padding-bottom: 4px;
-            }
-        """)
+        self.sidebar_header.setStyleSheet(SIDEBAR_HEADER_STYLE)
         header_layout = QtWidgets.QHBoxLayout(self.sidebar_header)
         header_layout.setContentsMargins(16, 0, 0, 0)
         header_layout.setSpacing(0)
         title_label = QtWidgets.QLabel("EXPLORER")
-        title_label.setStyleSheet("""
-            QLabel {
-                color: #aee9d1;
-                font-size: 20px;
-                font-weight: bold;
-                letter-spacing: 1.5px;
-                padding-top: 2px;
-                padding-bottom: 2px;
-                /* text-shadow: 1px 1px 2px #000; -> nu exista proprietatea text-shadow */
-            }
-        """)
+        title_label.setStyleSheet(EXPLORER_TITLE_STYLE)
         header_layout.addWidget(title_label)
         header_layout.addStretch()
         # --- Butoane funcționale ---
         self.move_btn = QtWidgets.QPushButton("⇄")
         self.move_btn.setToolTip("Mută Explorer-ul stânga/dreapta")
         self.move_btn.setFixedSize(36, 36)
-        self.move_btn.setStyleSheet("""
-            QPushButton {
-                background: #23272b;
-                border: 1.5px solid #78A083;
-                color: #78A083;
-                font-size: 22px;
-                border-radius: 10px;
-                /* box-shadow: 0 2px 8px #0004;  -> nu exista culoarea #0004*/
-            }
-            QPushButton:hover {
-                background: #78A083;
-                color: #23272b;
-                border: 1.5px solid #aee9d1;
-            }
-        """)
+        self.move_btn.setStyleSheet(MOVE_BUTTON_STYLE)
         self.close_btn = QtWidgets.QPushButton("❌")
         self.close_btn.setToolTip("Închide Explorer-ul")
         self.close_btn.setFixedSize(36, 36)
-        self.close_btn.setStyleSheet("""
-            QPushButton {
-                background: #23272b;
-                border: 1.5px solid #e57373;
-                color: #e57373;
-                font-size: 22px;
-                border-radius: 10px;
-                /* box-shadow: 0 2px 8px #0004; -> nu exista culoarea #0004*/
-            }
-            QPushButton:hover {
-                background: #e57373;
-                color: #fff;
-                border: 1.5px solid #fff;
-            }
-        """)
+        self.close_btn.setStyleSheet(CLOSE_BUTTON_STYLE)
         header_layout.addWidget(self.move_btn)
         header_layout.addWidget(self.close_btn)
         # --- Funcționalitate butoane ---
@@ -1221,30 +815,7 @@ class Ui_MainWindow(QtCore.QObject):
         # Create icon bar (modern, compact)
         self.sidebar_icon_bar = QtWidgets.QWidget()
         self.sidebar_icon_bar.setFixedHeight(44)
-        self.sidebar_icon_bar.setStyleSheet("""
-            QWidget {
-                background: #23272b;
-                border-bottom: 2px solid #1e222a;
-                padding: 6px 0 6px 0;
-            }
-            QPushButton {
-                background: #23272b;
-                /* border: 1.2px solid #444a; -> nu exista culoarea #444a */
-                min-width: 38px;
-                min-height: 38px;
-                max-width: 38px;
-                max-height: 38px;
-                margin: 0 8px;
-                border-radius: 8px;
-                color: #b0b0b0;
-                font-size: 20px;
-            }
-            QPushButton:hover {
-                background: #78A083;
-                color: #23272b;
-                border: 1.2px solid #aee9d1;
-            }
-        """)
+        self.sidebar_icon_bar.setStyleSheet(SIDEBAR_ICON_BAR_STYLE)
         icon_layout = QtWidgets.QHBoxLayout(self.sidebar_icon_bar)
         icon_layout.setContentsMargins(8, 0, 0, 0)
         icon_layout.setSpacing(0)
@@ -1301,11 +872,11 @@ class Ui_MainWindow(QtCore.QObject):
         self.hide_tree_view = hide_tree_view
 
         # Remove margin from sidebar_container
-        self.sidebar_container.setStyleSheet("background: #23272b; border: 2px solid #1e222a; border-radius: 12px;")
+        self.sidebar_container.setStyleSheet(SIDEBAR_CONTAINER_STYLE)
 
         # Remove the first widget (tree_view) from splitter and add sidebar_container
         self.splitter.insertWidget(0, self.sidebar_container)
-        self.splitter.setStyleSheet("QSplitter::handle { background: transparent; } border: none; background: #344955;")
+        self.splitter.setStyleSheet(SPLITTER_STYLE)
         self.splitter.setSizes([250, 950])
 
         self.terminal = TerminalWidget()  # Use the custom terminal class 
@@ -1324,50 +895,13 @@ class Ui_MainWindow(QtCore.QObject):
 
         # Output is a core beginner surface; keep it visible.
         self.tab_widget.setTabVisible(self.code_runner.output_tab_number, True)
-        self.tab_widget.setStyleSheet("""
-                            QTabWidget {
-                                border: none;
-                                outline: none;
-                                background-color: #344955;
-                            }
-                            QTabWidget::pane {
-                                border: none;
-                                outline: none;
-                                background-color: #344955;
-                                margin: 0px;
-                                padding: 0px;
-                            }
-                            QTabWidget::tab-bar {
-                                border: none;
-                                outline: none;
-                                background-color: #344955;
-                            }
-                            QTabBar {
-                                border: none;
-                                outline: none;
-                                background-color: #344955;
-                            }
-                            QTabBar::tab {
-                                background-color: #344955;
-                                color: #78A083;
-                                border: none;
-                                outline: none;
-                                padding: 8px 16px;
-                                margin: 0px;
-                            }
-                            QTabBar::tab:selected {
-                                background-color: #78A083;
-                                color: #344955;
-                                border: none;
-                                outline: none;
-                            }
-                            """)
+        self.tab_widget.setStyleSheet(TAB_WIDGET_STYLE)
 
         self.terminal_splitter = QSplitter(Qt.Vertical)
         self.terminal_splitter.addWidget(self.splitter)
         self.terminal_splitter.addWidget(self.tab_widget)
         self.terminal_splitter.setSizes([1000, 100])
-        self.terminal_splitter.setStyleSheet("QSplitter::handle { background: transparent; } border: none; background: #344955;")
+        self.terminal_splitter.setStyleSheet(SPLITTER_STYLE)
 
         # Main content (editor + bottom panel) occupies the remaining space.
         self.gridLayout.addWidget(self.terminal_splitter, 6, 0, 1, 2)
@@ -1382,9 +916,7 @@ class Ui_MainWindow(QtCore.QObject):
 
         # Creez un label pentru root folder
         self.root_folder_label = QtWidgets.QLabel()
-        self.root_folder_label.setStyleSheet(
-            "color: #78A083; font-size: 26px; font-weight: bold; padding: 12px 0 12px 16px;"
-        )
+        self.root_folder_label.setStyleSheet(ROOT_FOLDER_LABEL_STYLE)
         self.root_folder_label.setText("")
         self.sidebar_layout.insertWidget(2, self.root_folder_label)  # Adaugă deasupra tree_area
 
@@ -1392,20 +924,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.explorer_search = QtWidgets.QLineEdit()
         self.explorer_search.setPlaceholderText("Search files…")
         self.explorer_search.setClearButtonEnabled(True)
-        self.explorer_search.setStyleSheet("""
-            QLineEdit {
-                margin: 8px 12px 8px 12px;
-                padding: 8px 10px;
-                border-radius: 8px;
-                border: 1px solid #1e222a;
-                background: #23272b;
-                color: #e0e0e0;
-                font-size: 14px;
-            }
-            QLineEdit:focus {
-                border: 1px solid #3a404a;
-            }
-        """)
+        self.explorer_search.setStyleSheet(EXPLORER_SEARCH_STYLE)
         self.sidebar_layout.insertWidget(3, self.explorer_search)
         try:
             if hasattr(self.tree_view, "_proxy_model"):
@@ -1414,24 +933,7 @@ class Ui_MainWindow(QtCore.QObject):
             logging.exception("Failed to connect explorer search: %s", e)
 
         # În setupUi, după crearea self.tree_view și self.root_folder_label:
-        self.tree_view.setStyleSheet("""
-            QTreeView {
-                background: #23272b;
-                color: #e0e0e0;
-                border: 2px solid #1e222a;
-                font-size: 16px;
-                padding: 8px 0 8px 10px;
-                font-family: 'Roboto Mono', 'Roboto', monospace;
-                border-radius: 8px;
-            }
-            QTreeView::item:selected {
-                background: #2d323b;
-                color: #aee9d1;
-            }
-            QTreeView::item:hover {
-                background: #31363f;
-            }
-        """)
+        self.tree_view.setStyleSheet(TREE_VIEW_STYLE)
 
         self.file_tab_bar.tabClicked.connect(self.on_tab_clicked)
 
@@ -1622,21 +1124,16 @@ class Ui_MainWindow(QtCore.QObject):
         )
 
         # Update the file state
-        # self.file_tab_bar.file_states[current_index]["file_path"] = file_path
-        # self.file_tab_bar.file_states[current_index]["saved"] = saved
         self.plainTextEdit.text_edit.file_path = file_path
         self.plainTextEdit.text_edit.saved = saved
         self.file_tab_bar.mark_tab_saved(current_index)
 
     def handle_save_file_as(self):
         """Handle the Save File As action."""
-
         current_index = self.file_tab_bar.currentIndex()
         if current_index < 0:
             return
-        # file_state = self.file_tab_bar.file_states[current_index]
 
-        # Call the save_as_file function
         file_path, saved = fm.save_as_file(
             self.plainTextEdit.text_edit,
             self.plainTextEdit.text_edit.file_path
@@ -1644,9 +1141,8 @@ class Ui_MainWindow(QtCore.QObject):
 
         if file_path is None:
             return
+        
         # Update the file state
-        # self.file_tab_bar.file_states[current_index]["file_path"] = file_path
-        # self.file_tab_bar.file_states[current_index]["saved"] = saved
         self.plainTextEdit.text_edit.file_path = file_path
         self.plainTextEdit.text_edit.saved = saved
         self.file_tab_bar.mark_tab_saved(current_index)
@@ -1725,8 +1221,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.actionOpenFolder.setText(_translate("MainWindow", "Open Folder"))
 
     def eventFilter(self, obj, event):
-        # if obj == self.terminal :
-        #     self.terminal.handle_key_press(event)
+        """Event filter for handling custom events. Currently passes through to parent."""
         return super().eventFilter(obj, event)
 
     def changeEditor(self, new_editor):
@@ -1914,10 +1409,8 @@ class Ui_MainWindow(QtCore.QObject):
         cursor.endEditBlock()
         
     def on_tab_clicked(self, index):
+        """Handle tab click events. Currently a placeholder for future functionality."""
         pass
-        # print(f"[DEBUG] Tab {index} clicked!")
-        # Sterg orice workaround care forta saved=True sau update_tab_saved_indicator aici
-        # Las doar logica de comparatie de continut sa decida dot-ul
         
     def update_status_bar_for_file(self, file_path, content=None):
         """Update the status bar with information about the current file."""
@@ -1965,140 +1458,6 @@ class Ui_MainWindow(QtCore.QObject):
             self.tab_widget.hide()
         else:
             self.tab_widget.show()
-class CustomInputDialog(QDialog):
-    def __init__(self, title, label_text, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle(title)
-        self.setModal(True)
-        self.setFixedSize(520, 270)
-        self.setStyleSheet("""
-            QDialog {
-                background-color: #23272b;
-                border-radius: 16px;
-                min-height: 220px;
-            }
-            QLabel#DialogTitle {
-                color: #78A083;
-                font-size: 22px;
-                font-weight: bold;
-                margin-bottom: 18px;
-                qproperty-alignment: AlignCenter;
-            }
-            QLabel {
-                color: #78A083;
-                font-size: 18px;
-                font-weight: bold;
-                margin-bottom: 10px;
-                background: transparent;
-                border: none;
-                border-radius: 12px;
-            }
-            QLineEdit#DialogInput {
-                background: #181b1f;
-                color: #e0e0e0;
-                border: 2px solid #78A083;
-                border-radius: 12px;
-                font-size: 20px;
-                padding: 10px 18px;
-                margin-bottom: 28px;
-            }
-            QPushButton {
-                background-color: #344955;
-                color: #78A083;
-                border: none;
-                border-radius: 10px;
-                font-size: 20px;
-                padding: 12px 36px;
-                margin: 0 16px;
-            }
-            QPushButton:hover {
-                background-color: #78A083;
-                color: #344955;
-            }
-        """)
-        layout = QVBoxLayout(self)
-        layout.setSpacing(10)
-        layout.setContentsMargins(32, 18, 32, 18)
-        title = QLabel(title)
-        title.setObjectName("DialogTitle")
-        layout.addWidget(title)
-        label = QLabel(label_text)
-        layout.addWidget(label)
-        input_container = QtWidgets.QWidget()
-        input_container.setFixedWidth(480)
-        input_hbox = QHBoxLayout(input_container)
-        input_hbox.setContentsMargins(0, 16, 0, 16)
-        input_hbox.setSpacing(0)
-        self.input = QLineEdit()
-        self.input.setObjectName("DialogInput")
-        self.input.setPlaceholderText("Type name here...")
-        self.input.setFixedHeight(75)
-        self.input.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-        self.input.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.input.setFixedWidth(460)
-        input_hbox.addWidget(self.input, 1)
-        layout.addWidget(input_container)
-        btn_layout = QHBoxLayout()
-        btn_layout.setSpacing(20)
-        self.ok_btn = QPushButton("OK")
-        self.cancel_btn = QPushButton("Cancel")
-        btn_layout.addStretch()
-        btn_layout.addWidget(self.ok_btn)
-        btn_layout.addWidget(self.cancel_btn)
-        btn_layout.addStretch()
-        layout.addLayout(btn_layout)
-        self.ok_btn.clicked.connect(self.accept)
-        self.cancel_btn.clicked.connect(self.reject)
-   
-    def getText(self):
-        return self.input.text()
-
-class fileHandler():
-    def __init__ (self, ui):
-        self.ui = ui
-
-    def handle_new_file(self):
-            # get_file_path()
-            # create_text_edit()
-            # create_tab()
-            # link_tab_to_text_edit()
-            # switch_text_edit()
-        new_file_name = fm.new_file(self.ui.plainTextEdit.text_edit)
-        if new_file_name:
-            self.ui.file_tab_bar.add_new_tab(new_file_name, new_file_name)
-
-        # Ascund header-ul QTreeView (Name)
-        self.ui.tree_view.header().hide()
-        self.ui.tree_view.header().setVisible(False)
-        self.ui.tree_view.setHeaderHidden(True)
-        # Măresc fontul pentru item-urile din QTreeView
-        self.ui.tree_view.setStyleSheet("QTreeView { background: #23272b; color: #e0e0e0; border: none; font-size: 17px; } QTreeView::item:selected { background: #31363b; color: #78A083; }")
-
-class ButtonBuilder():
-    def __init__(self, name = None):
-        super().__init__()
-        self.component = QtWidgets.QPushButton(name)
-    
-    def set_name(self, name):
-        self.component.setObjectName(name)
-        return self
-
-    def set_text(self, text):
-        self.component.setText(text)
-        return self
-    
-    def set_style(self, style):
-        self.component.setStyleSheet(style)
-        return self
-    
-    def set_click_handler(self, handler):
-        self.component.clicked.connect(handler)
-        return self
-    
-    def set_cursor(self, cursor):
-        self.component.setCursor(cursor)
-        return self
-
-
-    def build(self):
-        return self.component
+# Legacy classes moved to separate modules:
+# - CustomInputDialog -> App.Widgets.Dialogs.CustomInputDialog
+# - ButtonBuilder -> App.UI.ButtonBuilder

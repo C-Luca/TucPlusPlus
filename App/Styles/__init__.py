@@ -1,0 +1,53 @@
+"""
+App.Styles - Centralized styling for the IDE.
+
+This module provides:
+- colors.py: Central color palette
+- window_styles.py: Main window styles
+- widget_styles.py: Widget-specific styles
+- ThemeManager.py: Unified theme management
+
+Note: Utils/Styles/Utils.py contains legacy styles that are being
+migrated here. New code should import from App.Styles.
+"""
+
+from .colors import Colors
+from .window_styles import (
+    MENU_BUTTON_STYLE, MENU_STYLE, NUMBER_BAR_BUTTON_STYLE,
+    TOOLBAR_BUTTON_STYLE, TOOLBAR_PRIMARY_BUTTON_STYLE,
+    TAB_WIDGET_STYLE, TREE_VIEW_STYLE, SIDEBAR_HEADER_STYLE,
+    SIDEBAR_ICON_BAR_STYLE, EXPLORER_SEARCH_STYLE, DIALOG_STYLE,
+    MOVE_BUTTON_STYLE, CLOSE_BUTTON_STYLE, STATUS_LABEL_STYLE,
+    ROOT_FOLDER_LABEL_STYLE, EXPLORER_TITLE_STYLE,
+    SIDEBAR_CONTAINER_STYLE, SPLITTER_STYLE, CENTRAL_WIDGET_STYLE,
+    MENU_BAR_STYLE
+)
+from .widget_styles import (
+    EDITOR_STYLE, EDITOR_FONT_SIZE, COMPLETION_POPUP_STYLE,
+    TERMINAL_STYLE, STANDARD_BUTTON_STYLE, SETTINGS_STYLE,
+    FONT_DROPDOWN_STYLE, FILE_TAB_STYLE, SMALL_MENU_BUTTON_STYLE,
+    INFO_WIDGET_STYLE, MAIN_WINDOW_STYLE, PLACEHOLDER_STYLE,
+    GRID_LAYOUT_STYLE
+)
+from .ThemeManager import ThemeManager, get_theme_manager, apply_theme_to_widget
+
+__all__ = [
+    # Core
+    'Colors',
+    'ThemeManager', 'get_theme_manager', 'apply_theme_to_widget',
+    # Window styles
+    'MENU_BUTTON_STYLE', 'MENU_STYLE', 'NUMBER_BAR_BUTTON_STYLE',
+    'TOOLBAR_BUTTON_STYLE', 'TOOLBAR_PRIMARY_BUTTON_STYLE',
+    'TAB_WIDGET_STYLE', 'TREE_VIEW_STYLE', 'SIDEBAR_HEADER_STYLE',
+    'SIDEBAR_ICON_BAR_STYLE', 'EXPLORER_SEARCH_STYLE', 'DIALOG_STYLE',
+    'MOVE_BUTTON_STYLE', 'CLOSE_BUTTON_STYLE', 'STATUS_LABEL_STYLE',
+    'ROOT_FOLDER_LABEL_STYLE', 'EXPLORER_TITLE_STYLE',
+    'SIDEBAR_CONTAINER_STYLE', 'SPLITTER_STYLE', 'CENTRAL_WIDGET_STYLE',
+    'MENU_BAR_STYLE',
+    # Widget styles
+    'EDITOR_STYLE', 'EDITOR_FONT_SIZE', 'COMPLETION_POPUP_STYLE',
+    'TERMINAL_STYLE', 'STANDARD_BUTTON_STYLE', 'SETTINGS_STYLE',
+    'FONT_DROPDOWN_STYLE', 'FILE_TAB_STYLE', 'SMALL_MENU_BUTTON_STYLE',
+    'INFO_WIDGET_STYLE', 'MAIN_WINDOW_STYLE', 'PLACEHOLDER_STYLE',
+    'GRID_LAYOUT_STYLE'
+]
