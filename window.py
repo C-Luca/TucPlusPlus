@@ -1,11 +1,13 @@
+import glob
+import logging
+import os
+
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QSplitter, QDialog, QVBoxLayout, QLabel, QLineEdit, QHBoxLayout, QPushButton, QSizePolicy, QFileDialog, QMessageBox, QStackedWidget
 from App.Helpers.CodeRunner import Code_Runner
-from PyQt5 import QtGui, QtWidgets 
 from App.Widgets.SettingsDialog import SettingsDialog
 from App.Widgets.CustomTitleBar import CustomTitleBar
-import os
 
 from App.Helpers.FileSystem.folder_open import initialize_sidebar_and_splitter, open_folder
 import App.Helpers.FileSystem.FileTab as FileTab, App.Widgets.editor as editor
@@ -23,6 +25,32 @@ from App.Widgets.CommandPalette import CommandPaletteDialog
 
 
 class Ui_MainWindow(QtCore.QObject):
+    # Named button indices to avoid hardcoded magic numbers
+    class ButtonIndex:
+        PLACEHOLDER_1 = 0
+        SETTINGS = 1
+        NEW_FILE = 2
+        OPEN_FILE = 3
+        OPEN_FOLDER = 4
+        SAVE_FILE = 5
+        UNDO = 6
+        REDO = 7
+        CUT = 8
+        COPY = 9
+        PASTE = 10
+        SELECT_ALL = 11
+        AI_CHATBOT = 12
+        OPEN_TERMINAL = 13
+        RUN_CODE = 14
+        STOP_RUNNING = 15
+        COMMENT = 16
+        MULTILINE_COMMENT = 17
+        FORMAT = 18
+        FIND = 19
+        REPLACE = 20
+        ZOOM_IN = 21
+        ZOOM_OUT = 22
+
     # Add these styles at the top of your class
     menu_button_style = """
     QPushButton {
@@ -231,10 +259,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.actionZoomIn.triggered.connect(self.zoomIn)
         self.actionZoomOut.triggered.connect(self.zoomOut)
         self.actionToggleTerminal.triggered.connect(self.toggle_tab_widget)
-        self.actionShowBuildOutputs.toggled.connect(
-            lambda checked: getattr(getattr(self, "tree_view", None), "_proxy_model", None)
-            and self.tree_view._proxy_model.set_show_build_outputs(bool(checked))
-        )
+        self.actionShowBuildOutputs.toggled.connect(self._on_show_build_outputs_toggled)
         self.actionAssistant.triggered.connect(
             lambda: self.plainTextEdit.open_right_panel("Assistant")
             if hasattr(self, "plainTextEdit") and hasattr(self.plainTextEdit, "open_right_panel")
@@ -322,8 +347,8 @@ class Ui_MainWindow(QtCore.QObject):
             self.stop_button.setIcon(st.standardIcon(QtWidgets.QStyle.SP_MediaStop))
             self.btn_format.setIcon(st.standardIcon(QtWidgets.QStyle.SP_BrowserReload))
             self.btn_assistant.setIcon(st.standardIcon(QtWidgets.QStyle.SP_MessageBoxInformation))
-        except Exception:
-            pass
+        except Exception as e:
+            logging.debug("Could not set toolbar icons: %s", e)
 
         for b in (self.btn_new, self.btn_open_folder, self.btn_save, self.stop_button, self.btn_format, self.btn_assistant):
             b.setStyleSheet(self.toolbar_button_style)
@@ -360,13 +385,26 @@ class Ui_MainWindow(QtCore.QObject):
         # We'll still connect here for robustness.
         # Run/Stop wiring is owned by CodeRunner to avoid double-invocation bugs.
 
+    def _on_show_build_outputs_toggled(self, checked: bool):
+        """Handle Show build outputs toggle action."""
+        try:
+            tree_view = getattr(self, "tree_view", None)
+            if tree_view is None:
+                return
+            proxy_model = getattr(tree_view, "_proxy_model", None)
+            if proxy_model is None:
+                return
+            proxy_model.set_show_build_outputs(bool(checked))
+        except Exception as e:
+            logging.exception("Failed to toggle build outputs visibility: %s", e)
+
     def set_beginner_mode(self, enabled: bool):
         """Beginner mode: reduce clutter and show stronger hints."""
         try:
             settings = QtCore.QSettings("Tuc", "CppIDE")
             settings.setValue("ui_beginner_mode", bool(enabled))
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Failed to save beginner mode setting: %s", e)
 
         # In beginner mode, keep bottom Assistant Chat hidden (Assistant lives in right panel).
         try:
@@ -374,27 +412,27 @@ class Ui_MainWindow(QtCore.QObject):
                 if self.tab_widget.tabText(i) == "Assistant Chat":
                     self.tab_widget.setTabVisible(i, not enabled)
                     break
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Failed to toggle Assistant Chat tab visibility: %s", e)
 
     def show_command_palette(self):
         try:
             self.command_palette.open_and_focus()
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Failed to open command palette: %s", e)
 
     def show_editor_view(self):
         try:
             self.document_stack.setCurrentWidget(self.plainTextEdit)
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Failed to show editor view: %s", e)
 
     def show_welcome_view(self):
         try:
             if hasattr(self, "welcome_widget"):
                 self.document_stack.setCurrentWidget(self.welcome_widget)
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Failed to show welcome view: %s", e)
 
     def add_sections(self):
                 # Sections (Zona 1)
@@ -571,7 +609,7 @@ class Ui_MainWindow(QtCore.QObject):
                         try:
                             themes = get_themes()
                         except Exception as e:
-                            print("Error getting themes:", e)
+                            logging.exception("Error getting themes: %s", e)
 
                     if not themes:
                         no_action = QtWidgets.QAction("No themes available", parent_widget)
@@ -587,8 +625,8 @@ class Ui_MainWindow(QtCore.QObject):
                     
                     themes_menu.setStyleSheet(self.menu_style)
                     view_menu.addMenu(themes_menu)
-                except Exception:
-                    pass
+                except Exception as e:
+                    logging.exception("Error building themes menu: %s", e)
 
                 view_menu.setStyleSheet(self.menu_style)
                 button.setMenu(view_menu)
@@ -808,7 +846,7 @@ class Ui_MainWindow(QtCore.QObject):
                         try:
                             themes = get_themes()
                         except Exception as e:
-                            print("Error getting themes:", e)
+                            logging.exception("Error getting themes: %s", e)
 
                     if not themes:
                         no_action = QtWidgets.QAction("No themes available", parent_widget)
@@ -824,8 +862,8 @@ class Ui_MainWindow(QtCore.QObject):
                     
                     themes_menu.setStyleSheet(self.menu_style)
                     view_menu.addMenu(themes_menu)
-                except Exception:
-                    pass
+                except Exception as e:
+                    logging.exception("Error building themes menu: %s", e)
 
                 view_menu.setStyleSheet(self.menu_style)
                 button.setMenu(view_menu)
@@ -924,76 +962,77 @@ class Ui_MainWindow(QtCore.QObject):
         pass
         
     def connect_buttons_list(self, MainWindow):
+        BI = self.ButtonIndex  # Shorthand for button indices
 
-        self.buttons[1].setText("Settings")
-        self.buttons[1].clicked.connect(lambda: self.show_settings_dialog(MainWindow=MainWindow))
+        self.buttons[BI.SETTINGS].setText("Settings")
+        self.buttons[BI.SETTINGS].clicked.connect(lambda: self.show_settings_dialog(MainWindow=MainWindow))
         
-        #Aici se deschide o chestie cu settings
-        self.buttons[2].setText("New File")
-        self.buttons[2].clicked.connect(self.handle_new_file)  # New File button
-        self.buttons[3].setText("Open")
-        self.buttons[3].clicked.connect(self.handle_open_file)  # Open File button
-        self.buttons[4].setText("Open Folder")
-        self.buttons[4].clicked.connect(self.handle_open_folder)  
-        self.buttons[5].setText("Save As")
-        self.buttons[5].clicked.connect(self.handle_save_file)# Save File button
+        # File operations
+        self.buttons[BI.NEW_FILE].setText("New File")
+        self.buttons[BI.NEW_FILE].clicked.connect(self.handle_new_file)
+        self.buttons[BI.OPEN_FILE].setText("Open")
+        self.buttons[BI.OPEN_FILE].clicked.connect(self.handle_open_file)
+        self.buttons[BI.OPEN_FOLDER].setText("Open Folder")
+        self.buttons[BI.OPEN_FOLDER].clicked.connect(self.handle_open_folder)
+        self.buttons[BI.SAVE_FILE].setText("Save As")
+        self.buttons[BI.SAVE_FILE].clicked.connect(self.handle_save_file)
 
-        #Setam Undo si Redo pe butoanele 6 si 7
-        self.buttons[6].setText("Undo")
-        self.buttons[7].setText("Redo")
-        self.buttons[6].clicked.connect(lambda: editor.Utility_Functions.undo(self.plainTextEdit))
-        self.buttons[7].clicked.connect(lambda: editor.Utility_Functions.redo(self.plainTextEdit))
+        # Undo/Redo
+        self.buttons[BI.UNDO].setText("Undo")
+        self.buttons[BI.REDO].setText("Redo")
+        self.buttons[BI.UNDO].clicked.connect(lambda: editor.Utility_Functions.undo(self.plainTextEdit))
+        self.buttons[BI.REDO].clicked.connect(lambda: editor.Utility_Functions.redo(self.plainTextEdit))
 
-        #Setam butoanele 8,9,10 ca fiind Copy, Cut si Paste
-        # Set buttons for Cut, Copy, Paste, Select All
-        self.buttons[8].setText("Cut")
-        self.buttons[9].setText("Copy")
-        self.buttons[10].setText("Paste")
-        self.buttons[11].setText("Select All")
-        self.buttons[8].clicked.connect(lambda: editor.Utility_Functions.cut(self.plainTextEdit))
-        self.buttons[9].clicked.connect(lambda: editor.Utility_Functions.copy(self.plainTextEdit))
-        self.buttons[10].clicked.connect(lambda: editor.Utility_Functions.paste(self.plainTextEdit))
-        self.buttons[11].clicked.connect(lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
+        # Cut, Copy, Paste, Select All
+        self.buttons[BI.CUT].setText("Cut")
+        self.buttons[BI.COPY].setText("Copy")
+        self.buttons[BI.PASTE].setText("Paste")
+        self.buttons[BI.SELECT_ALL].setText("Select All")
+        self.buttons[BI.CUT].clicked.connect(lambda: editor.Utility_Functions.cut(self.plainTextEdit))
+        self.buttons[BI.COPY].clicked.connect(lambda: editor.Utility_Functions.copy(self.plainTextEdit))
+        self.buttons[BI.PASTE].clicked.connect(lambda: editor.Utility_Functions.paste(self.plainTextEdit))
+        self.buttons[BI.SELECT_ALL].clicked.connect(lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
 
-        # Set buttons for Copilot
-        self.buttons[12].setText("AI Chatbot")  # AI Chatbot button
-        # self.buttons[12].clicked.connect(lambda: self.tab_widget.setCurrentIndex(1)) # Old connection
-        self.buttons[12].clicked.connect(self.toggle_ai_chatbot_tab) # New connection
-        #Andrei asta ti-o las tie
-        self.buttons[13].setText("Open Terminal")  # Run Code button -> ruleaza codul din editor
-        self.buttons[13].clicked.connect(self.toggle_tab_widget) 
-        self.buttons[14].setText("Run Code")  # Run Code button -> ruleaza codul din editor
-        self.buttons[14].clicked.connect(lambda: self.code_runner.run_code()) 
-        self.buttons[15].setText("Stop Running")  # Comment button -> face linia comentariu sau invers, comentariu il decomenteaza
-        self.buttons[15].clicked.connect(lambda: Code_Runner.abort_run(self.code_runner))  # Stop button -> opreste rularea codului
+        # AI Chatbot
+        self.buttons[BI.AI_CHATBOT].setText("AI Chatbot")
+        self.buttons[BI.AI_CHATBOT].clicked.connect(self.toggle_ai_chatbot_tab)
+
+        # Terminal and Run controls
+        self.buttons[BI.OPEN_TERMINAL].setText("Open Terminal")
+        self.buttons[BI.OPEN_TERMINAL].clicked.connect(self.toggle_tab_widget)
+        self.buttons[BI.RUN_CODE].setText("Run Code")
+        self.buttons[BI.RUN_CODE].clicked.connect(lambda: self.code_runner.run_code())
+        self.buttons[BI.STOP_RUNNING].setText("Stop Running")
+        self.buttons[BI.STOP_RUNNING].clicked.connect(lambda: Code_Runner.abort_run(self.code_runner))
         
-        
-        self.buttons[16].setText("Comment")
-        self.buttons[16].clicked.connect(lambda: self.plainTextEdit.format_code)  # Format button -> formateaza codul din editor
-        #butonul asta mi-a dat crash la python so
-        self.buttons[17].setText("/*")
-        self.buttons[17].clicked.connect(lambda: self.plainTextEdit.text_edit.insert_multiple_line_comment())
-        
-        #s-a incercat ceva - mie nu imi merge, ca nu am clang, va rog pe voi sa testati sa spuneti cum e
-        self.buttons[18].setText("Format")
-        self.buttons[18].clicked.connect(lambda: self.plainTextEdit.format_code())  # Format button -> formateaza codul din editor
-        self.buttons[20].setText("Replace")
-        self.buttons[20].clicked.connect(lambda: self.show_replace_dialog())  # Replace button -> deschide dialogul de replace
-        self.buttons[19].setText("Find")
-        self.buttons[19].clicked.connect(lambda: self.show_find_dialog())  # Find button -> deschide dialogul de find
-        self.buttons[21].setText("Zoom In")
-        self.buttons[22].setText("Zoom Out")
-        self.buttons[21].clicked.connect(self.zoomIn)
-        self.buttons[22].clicked.connect(self.zoomOut)
+        # Comment and Format
+        self.buttons[BI.COMMENT].setText("Comment")
+        self.buttons[BI.COMMENT].clicked.connect(lambda: self.plainTextEdit.format_code)
+        self.buttons[BI.MULTILINE_COMMENT].setText("/*")
+        self.buttons[BI.MULTILINE_COMMENT].clicked.connect(lambda: self.plainTextEdit.text_edit.insert_multiple_line_comment())
+        self.buttons[BI.FORMAT].setText("Format")
+        self.buttons[BI.FORMAT].clicked.connect(lambda: self.plainTextEdit.format_code())
+
+        # Find and Replace
+        self.buttons[BI.FIND].setText("Find")
+        self.buttons[BI.FIND].clicked.connect(lambda: self.show_find_dialog())
+        self.buttons[BI.REPLACE].setText("Replace")
+        self.buttons[BI.REPLACE].clicked.connect(lambda: self.show_replace_dialog())
+
+        # Zoom
+        self.buttons[BI.ZOOM_IN].setText("Zoom In")
+        self.buttons[BI.ZOOM_OUT].setText("Zoom Out")
+        self.buttons[BI.ZOOM_IN].clicked.connect(self.zoomIn)
+        self.buttons[BI.ZOOM_OUT].clicked.connect(self.zoomOut)
 
         # Expose canonical Run/Stop buttons for CodeRunner status/highlight logic.
-        self.run_button = self.buttons[14]
-        self.stop_button = self.buttons[15]
+        self.run_button = self.buttons[BI.RUN_CODE]
+        self.stop_button = self.buttons[BI.STOP_RUNNING]
         try:
             if hasattr(self, "code_runner") and self.code_runner is not None and hasattr(self.code_runner, "bind_ui_buttons"):
                 self.code_runner.bind_ui_buttons()
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Failed to bind code runner UI buttons: %s", e)
 
         # # și legi semnalele de care ai nevoie
         # self.buttons[17].clicked.connect(self.code_runner.abort_run)
@@ -1010,8 +1049,8 @@ class Ui_MainWindow(QtCore.QObject):
         try:
             if hasattr(self, "plainTextEdit") and hasattr(self.plainTextEdit, "open_right_panel"):
                 self.plainTextEdit.open_right_panel("Assistant")
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Failed to toggle AI chatbot tab: %s", e)
 
     def setupUi(self, MainWindow):
  
@@ -1062,8 +1101,8 @@ class Ui_MainWindow(QtCore.QObject):
             is_beginner = settings.value("ui_beginner_mode", True, type=bool)
             if is_beginner and self.file_tab_bar.count() == 0:
                 self.show_welcome_view()
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Failed to initialize welcome view: %s", e)
 
         # create Git manager (default repo = cwd; can be changed later)
         self.git_manager = GitManager(ui=self)
@@ -1371,8 +1410,8 @@ class Ui_MainWindow(QtCore.QObject):
         try:
             if hasattr(self.tree_view, "_proxy_model"):
                 self.explorer_search.textChanged.connect(self.tree_view._proxy_model.set_search_text)
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Failed to connect explorer search: %s", e)
 
         # În setupUi, după crearea self.tree_view și self.root_folder_label:
         self.tree_view.setStyleSheet("""
@@ -1418,8 +1457,9 @@ class Ui_MainWindow(QtCore.QObject):
             settings = QtCore.QSettings("Tuc", "CppIDE")
             is_beginner = settings.value("ui_beginner_mode", True, type=bool)
             self.set_beginner_mode(is_beginner)
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Failed to apply beginner mode setting: %s", e)
+
     def show_about_dialog(self):
         QtWidgets.QMessageBox.about(self.centralwidget, "About C++ IDE",
                                     "This is a C++ IDE created with PyQt5.\n"
@@ -1459,8 +1499,8 @@ class Ui_MainWindow(QtCore.QObject):
                     try:
                         QtCore.QTimer.singleShot(0, lambda wn=w: (wn.set_highlighter(), getattr(wn, "theme_manager", None) and wn.theme_manager.set_theme(theme_name)))
                         applied = True
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logging.debug("Could not schedule theme via set_highlighter: %s", e)
 
             # 1) try File_Tab_Bar.editors (explicit storage of tab editors)
             ftb = getattr(self, "file_tab_bar", None)
@@ -1468,8 +1508,8 @@ class Ui_MainWindow(QtCore.QObject):
                 try:
                     for editor_widget in list(ftb.editors.values()):
                         schedule_apply(editor_widget)
-                except Exception:
-                    pass
+                except Exception as e:
+                    logging.debug("Error applying theme to file tab bar editors: %s", e)
 
             # 2) main plainTextEdit / editor host
             schedule_apply(getattr(self, "plainTextEdit", None))
@@ -1480,8 +1520,8 @@ class Ui_MainWindow(QtCore.QObject):
                 try:
                     for i in range(ds.count()):
                         schedule_apply(ds.widget(i))
-                except Exception:
-                    pass
+                except Exception as e:
+                    logging.debug("Error applying theme to document stack widgets: %s", e)
 
             if not applied:
                 QMessageBox.information(self.centralwidget, "Theme", f"No editor instances found to apply theme '{theme_name}'.")
@@ -1628,7 +1668,6 @@ class Ui_MainWindow(QtCore.QObject):
         # If a new folder was selected, close welcome and try to open first .cpp file
         if new_root and new_root != old_root:
             # Search for .cpp files in the folder
-            import glob
             cpp_files = glob.glob(os.path.join(new_root, "*.cpp"))
             cpp_files.sort()  # Sort alphabetically
 
@@ -1904,7 +1943,8 @@ class Ui_MainWindow(QtCore.QObject):
         try:
             self.plainTextEdit.cursorPositionChanged.disconnect()
             self.plainTextEdit.selectionChanged.disconnect()
-        except:
+        except (TypeError, RuntimeError):
+            # Signals may not be connected; ignore disconnect errors
             pass
             
         self.plainTextEdit.cursorPositionChanged.connect(self.status_bar.update_cursor_position)

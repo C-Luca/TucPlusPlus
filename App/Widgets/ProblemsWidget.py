@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from typing import List, Optional
 
@@ -49,8 +50,8 @@ class ProblemsWidget(QWidget):
         self.stack.addWidget(self.tree)
         layout.addWidget(self.stack)
 
+        # Only use itemActivated to avoid double-trigger (Enter triggers both itemActivated and itemClicked)
         self.tree.itemActivated.connect(self._on_item_activated)
-        self.tree.itemClicked.connect(self._on_item_activated)
 
         self._set_empty(True)
 
@@ -103,8 +104,8 @@ class ProblemsWidget(QWidget):
                     self.ui.handle_open_file_path(p.file_path)
                 if hasattr(self.ui, "plainTextEdit") and self.ui.plainTextEdit and self.ui.plainTextEdit.text_edit:
                     self.ui.plainTextEdit.text_edit.move_cursor_to(max(1, p.line), max(1, p.column))
-            except Exception:
-                pass
+            except Exception as e:
+                logging.exception("ProblemsWidget.jump() failed for file '%s': %s", getattr(p, 'file_path', 'unknown'), e)
 
         QTimer.singleShot(0, jump)
 

@@ -1,6 +1,7 @@
+import logging
+import os
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QFileDialog, QMessageBox
-import os
 
 
 HELLO_WORLD = """#include <iostream>
@@ -9,6 +10,24 @@ using namespace std;
 int main() {
     cout << "Hello, world!" << endl;
     return 0;
+}
+"""
+
+IO_TEMPLATE = """#include <iostream>
+using namespace std;
+
+int main(){
+    int x;
+    cin >> x;
+    cout << x << endl;
+}
+"""
+
+LOOPS_TEMPLATE = """#include <iostream>
+using namespace std;
+
+int main(){
+    for(int i=0;i<5;i++) cout << i << ' ';
 }
 """
 
@@ -91,8 +110,8 @@ class WelcomeWidget(QWidget):
         btn_open.clicked.connect(lambda: getattr(self.ui, "handle_open_folder", lambda: None)())
         btn_sample.clicked.connect(lambda: self._open_template(HELLO_WORLD, run_after=True))
         btn_hw.clicked.connect(lambda: self._open_template(HELLO_WORLD))
-        btn_io.clicked.connect(lambda: self._open_template("#include <iostream>\\nusing namespace std;\\n\\nint main(){\\n    int x;\\n    cin >> x;\\n    cout << x << endl;\\n}\\n"))
-        btn_loops.clicked.connect(lambda: self._open_template("#include <iostream>\\nusing namespace std;\\n\\nint main(){\\n    for(int i=0;i<5;i++) cout << i << ' ';\\n}\\n"))
+        btn_io.clicked.connect(lambda: self._open_template(IO_TEMPLATE))
+        btn_loops.clicked.connect(lambda: self._open_template(LOOPS_TEMPLATE))
 
     def _open_template(self, text: str, run_after: bool = False):
         try:
@@ -138,6 +157,6 @@ class WelcomeWidget(QWidget):
 
             if run_after and hasattr(self.ui, "code_runner"):
                 self.ui.code_runner.run_code()
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("WelcomeWidget._open_template error: %s", e)
 

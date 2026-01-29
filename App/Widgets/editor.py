@@ -37,9 +37,12 @@ class _FormatWorker(QObject):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 check=True,
+                timeout=30,
             )
             formatted_code = proc.stdout.decode("utf-8")
             self.finished.emit(formatted_code, self._cursor_pos, self._version)
+        except subprocess.TimeoutExpired as e:
+            self.failed.emit(f"Formatting timed out after 30 seconds: {e}")
         except Exception as e:
             self.failed.emit(str(e))
 
@@ -672,6 +675,8 @@ class Editor(QWidget):
         worker.finished.connect(worker.deleteLater)
         worker.failed.connect(worker.deleteLater)
         thread.finished.connect(thread.deleteLater)
+        # Ensure references are cleared even if worker callbacks don't fire
+        thread.finished.connect(self._on_format_thread_finished)
 
         self._format_thread = thread
         self._format_worker = worker
@@ -692,6 +697,11 @@ class Editor(QWidget):
         self._format_thread = None
         self._format_worker = None
         print("Formatting failed:", error)
+
+    def _on_format_thread_finished(self):
+        """Cleanup format thread references when thread finishes (fallback if worker callbacks don't run)."""
+        self._format_thread = None
+        self._format_worker = None
            
     def insert_multiple_line_comment(self):
         cursor = self.text_edit.textCursor()
@@ -796,6 +806,16 @@ class Editor(QWidget):
             except Exception:
                 pass
             self.Lsp = None
+
+        # Cancel any in-progress format thread
+        if self._format_thread is not None:
+            try:
+                self._format_thread.quit()
+                self._format_thread.wait(1000)  # Wait up to 1 second
+            except Exception:
+                pass
+            self._format_thread = None
+            self._format_worker = None
 
         if self.text_edit:
             try:

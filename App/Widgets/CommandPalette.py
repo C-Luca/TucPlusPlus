@@ -1,6 +1,7 @@
+import logging
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
-from PyQt5.QtWidgets import QDialog, QVBoxLayout, QLineEdit, QListWidget, QListWidgetItem
+from PyQt5.QtWidgets import QDialog, QVBoxLayout, QLineEdit, QListWidget, QListWidgetItem, QMessageBox
 
 
 class CommandPaletteDialog(QDialog):
@@ -47,7 +48,7 @@ class CommandPaletteDialog(QDialog):
         if e.key() == Qt.Key_Escape:
             self.close()
             return
-        if e.matches(QKeySequence.InsertLineSeparator) or e.key() == Qt.Key_Return:
+        if e.key() == Qt.Key_Return or e.key() == Qt.Key_Enter:
             it = self.list.currentItem()
             if it is not None:
                 self._run_item(it)
@@ -68,9 +69,18 @@ class CommandPaletteDialog(QDialog):
 
     def _run_item(self, item):
         fn = item.data(Qt.UserRole)
+        label = item.text() if item else "Unknown"
         self.close()
         try:
             fn()
-        except Exception:
-            pass
+        except Exception as e:
+            logging.exception("Command '%s' failed: %s", label, e)
+            try:
+                QMessageBox.warning(
+                    self.parent(),
+                    "Command Failed",
+                    f"The command '{label}' failed:\n{e}"
+                )
+            except Exception:
+                pass
 

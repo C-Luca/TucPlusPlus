@@ -267,6 +267,7 @@ class Code_Runner:
 
 
     def run_code(self):
+        """Compile and run the current file."""
         # if self.run_process:
         #     return
 
@@ -280,7 +281,6 @@ class Code_Runner:
         except Exception:
             pass
 
-        """Compile and run the current file."""
         current_index = self.ui.file_tab_bar.currentIndex()
         if current_index < 0 or current_index not in self.ui.file_tab_bar.editors:
             try:
@@ -449,6 +449,7 @@ class Code_Runner:
 
         self.run_process.start(run_command, [])
         self.run_process.readyReadStandardOutput.connect(self.display_run_output)
+        self.run_process.readyReadStandardError.connect(self.display_run_error)
         self._set_run_ui_state("Running", running=True, allow_run=False)
 
 
@@ -470,6 +471,17 @@ class Code_Runner:
             self.output_code = self.output_code[-100000:] 
         try:
             self.output.append_program(output)
+        except Exception:
+            pass
+
+    def display_run_error(self):
+        """Read and display stderr from the running process."""
+        error_output = self.run_process.readAllStandardError().data().decode(errors="replace")
+        self.output_code += error_output
+        if len(self.output_code) > 100000:
+            self.output_code = self.output_code[-100000:]
+        try:
+            self.output.append_program(error_output)
         except Exception:
             pass
     

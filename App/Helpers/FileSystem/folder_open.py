@@ -10,7 +10,10 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import QDir, Qt, QSortFilterProxyModel
 from PyQt5.QtGui import QIcon
 import os
+import sys
 import shutil
+import subprocess
+import logging
 
 
 def _icon_path(rel_path: str) -> str:
@@ -198,8 +201,12 @@ def _show_context_menu(pos, tree_view, file_model, main_window):
         return
 
     def refresh():
+        # QFileSystemModel has no refresh() method; force update by re-setting the root path.
         try:
-            file_model.refresh()
+            current_root = file_model.rootPath()
+            if current_root:
+                file_model.setRootPath("")
+                file_model.setRootPath(current_root)
         except Exception:
             pass
 
@@ -257,6 +264,12 @@ def _show_context_menu(pos, tree_view, file_model, main_window):
 
     elif chosen == act_reveal:
         try:
-            os.startfile(target_dir)  # Windows
-        except Exception:
-            pass
+            if sys.platform == "win32":
+                subprocess.run(["explorer", target_dir], check=False)
+            elif sys.platform == "darwin":
+                subprocess.run(["open", target_dir], check=False)
+            else:
+                # Linux and other Unix-like systems
+                subprocess.run(["xdg-open", target_dir], check=False)
+        except Exception as e:
+            logging.exception("Failed to reveal in file explorer: %s", e)
