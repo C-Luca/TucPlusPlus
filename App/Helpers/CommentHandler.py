@@ -93,14 +93,17 @@ def toggle_block_comment(ui):
     block_comment_pattern = re.compile(r'^\s*/\*[\s\S]*\*/\s*$')
     
     if block_comment_pattern.match(selected_text):
-        # Verify there's exactly one /* and one */ (no nested or multiple block comments)
-        inner_content = stripped[2:-2]  # Content between /* and */
-        if '/*' not in inner_content and '*/' not in inner_content:
-            # Remove block comment - preserve formatting by not stripping
-            new_text = stripped[2:-2]
+        # Check for nested block comments using the trimmed version
+        inner_content = stripped[2:-2]  # Content between /* and */ (from stripped, for nested check only)
+        if '/*' in inner_content or '*/' in inner_content:
+            # Nested block comments detected - leave selection unchanged to avoid double-wrapping
+            new_text = selected_text
         else:
-            # Multiple block comments inside, don't unwrap
-            new_text = f"/* {selected_text} */"
+            # Remove block comment - preserve inner whitespace by extracting from original selected_text
+            # (not from stripped, so leading/trailing whitespace inside the comment is kept)
+            start_idx = selected_text.find('/*')
+            end_idx = selected_text.rfind('*/')
+            new_text = selected_text[start_idx + 2:end_idx]
     else:
         # Add block comment
         new_text = f"/* {selected_text} */"

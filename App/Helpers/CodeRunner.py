@@ -22,12 +22,7 @@ class Code_Runner:
         self.output_code = None
         self.start_time = None
         self.end_time = None
-        self._last_build_ok = False
         self._action_run_btn_default_style = None
-        self._ready_btn_default_style = None
-        self._ready_btn_highlighted = False
-        self._shine_timer = None
-        self._shine_phase = 0
 
         # Output panel (Build vs Program)
         self.output = OutputPanel()
@@ -35,10 +30,9 @@ class Code_Runner:
 
         self.output_tab_number = output_tab_number
         # Buttons:
-        # - action_run_button: triggers compilation/run (bottom "Run Code" button)
-        # - ready_button: visual indicator for readiness (top "Run" menu pill)
+        # - action_run_button: triggers compilation/run
+        # - stop_button: stops the running process
         self.action_run_button = None
-        self.ready_button = None
         self.stop_button = None
         self.bind_ui_buttons()
 
@@ -47,13 +41,6 @@ class Code_Runner:
         # Prefer explicit UI buttons if present (original toolbar exposes ui.run_button/ui.stop_button).
         run_btn = getattr(self.ui, "run_button", None)
         stop_btn = getattr(self.ui, "stop_button", None)
-        # Top menu pill "Run" for readiness highlight (does not trigger run_code).
-        ready_btn = None
-        try:
-            if hasattr(self.ui, "sections") and hasattr(self.ui, "section_names"):
-                ready_btn = self.ui.sections[self.ui.section_names.index("Run")]
-        except Exception:
-            ready_btn = None
 
         # Disconnect old handlers to avoid double invocation.
         if self.action_run_button is not None:
@@ -68,7 +55,6 @@ class Code_Runner:
                 pass
 
         self.action_run_button = run_btn
-        self.ready_button = ready_btn or run_btn
         self.stop_button = stop_btn
 
         if self.action_run_button is not None:
@@ -81,12 +67,6 @@ class Code_Runner:
             except Exception:
                 pass
 
-        if self.ready_button is not None:
-            try:
-                self._ready_btn_default_style = self.ready_button.styleSheet()
-            except Exception:
-                self._ready_btn_default_style = None
-
         if self.stop_button is not None:
             try:
                 self.stop_button.clicked.connect(self.abort_run)
@@ -96,75 +76,8 @@ class Code_Runner:
         # Initial state
         self._set_run_ui_state("Ready", running=False, allow_run=True)
 
-    def _has_current_errors(self) -> bool:
-        try:
-            if hasattr(self.ui, "plainTextEdit") and self.ui.plainTextEdit and hasattr(self.ui.plainTextEdit, "highlighter"):
-                return bool(getattr(self.ui.plainTextEdit.highlighter, "errors", []))
-        except Exception:
-            pass
-        return False
-
-    def _set_ready_button_highlight(self, enabled: bool):
-        if self.ready_button is None:
-            return
-        enabled = bool(enabled)
-        if enabled == self._ready_btn_highlighted:
-            return
-        self._ready_btn_highlighted = enabled
-
-        if not enabled:
-            # Stop pulsing glow
-            try:
-                if self._shine_timer is not None:
-                    self._shine_timer.stop()
-            except Exception:
-                pass
-            if self._ready_btn_default_style is not None:
-                self.ready_button.setStyleSheet(self._ready_btn_default_style)
-            return
-
-        # Start pulsing glow (a "shine" effect) while Ready.
-        self._shine_phase = 0
-        if self._shine_timer is None:
-            self._shine_timer = QTimer()
-            self._shine_timer.setInterval(550)
-            self._shine_timer.timeout.connect(self._tick_ready_shine)
-        self._tick_ready_shine()
-        self._shine_timer.start()
-
-    def _tick_ready_shine(self):
-        """Toggle between two styles to simulate a glow/pulse."""
-        if not self._ready_btn_highlighted or self.ready_button is None:
-            return
-        self._shine_phase = (self._shine_phase + 1) % 2
-        base = self._ready_btn_default_style or ""
-        if self._shine_phase == 0:
-            glow = """
-            QPushButton {
-                border: 2px solid #78A083;
-                background-color: #2d3b37;
-            }
-            """
-        else:
-            glow = """
-            QPushButton {
-                border: 2px solid #aee9d1;
-                background-color: #355246;
-            }
-            """
-        hover = """
-        QPushButton:hover {
-            background-color: #3a5a4c;
-        }
-        """
-        self.ready_button.setStyleSheet(base + "\n" + glow + "\n" + hover)
-
-    def refresh_ready_highlight(self):
-        """Call when diagnostics change."""
-        self._set_ready_button_highlight(self._last_build_ok and (not self._has_current_errors()) and self.run_process is None)
-
     def _set_run_ui_state(self, status_text: str, *, running: bool = False, allow_run: bool = True):
-        """Update status + stop enablement + Run ready highlight."""
+        """Update status + stop enablement."""
         # Optional status label (new UI)
         try:
             if hasattr(self.ui, "run_status_label") and self.ui.run_status_label is not None:
@@ -185,12 +98,6 @@ class Code_Runner:
                 self.action_run_button.setEnabled(bool(allow_run))
         except Exception:
             pass
-
-        # Highlight when ready and no errors
-        if status_text == "Ready":
-            self.refresh_ready_highlight()
-        else:
-            self._set_ready_button_highlight(False)
 
     def _parse_build_diagnostics(self, stderr_text: str):
         """Parse g++/clang++ style diagnostics into Problems + squiggles."""
@@ -271,7 +178,6 @@ class Code_Runner:
         # if self.run_process:
         #     return
 
-        self._last_build_ok = False
         if self.action_run_button is not None:
             self.action_run_button.setEnabled(False)  # Disable the button to prevent multiple clicks
         self._set_run_ui_state("Compiling", running=False, allow_run=False)
@@ -427,9 +333,30 @@ class Code_Runner:
             self._set_run_ui_state("Error", running=False, allow_run=True)
             return
 
-        self._last_build_ok = True
-        self.refresh_ready_highlight()
-
+        # Clean up any previous process to avoid signal races
+        if self.run_process is not None:
+            # First, terminate the process if it's still running
+            if self.run_process.state() != QProcess.NotRunning:
+                self.run_process.terminate()
+                # Wait up to 1 second for graceful termination
+                if not self.run_process.waitForFinished(1000):
+                    # Force kill if terminate didn't work
+                    self.run_process.kill()
+                    self.run_process.waitForFinished(500)
+            # Now disconnect signals
+            try:
+                self.run_process.finished.disconnect(self.run_finished)
+            except Exception:
+                pass
+            try:
+                self.run_process.readyReadStandardOutput.disconnect(self.display_run_output)
+            except Exception:
+                pass
+            try:
+                self.run_process.readyReadStandardError.disconnect(self.display_run_error)
+            except Exception:
+                pass
+            self.run_process = None
 
         self.run_process = QProcess()
 
@@ -465,6 +392,8 @@ class Code_Runner:
         # Keep output visible while running.
     
     def display_run_output(self):
+        if self.run_process is None:
+            return
         output = self.run_process.readAllStandardOutput().data().decode(errors="replace")
         self.output_code += output
         if len(self.output_code) > 100000:
@@ -476,6 +405,8 @@ class Code_Runner:
 
     def display_run_error(self):
         """Read and display stderr from the running process."""
+        if self.run_process is None:
+            return
         error_output = self.run_process.readAllStandardError().data().decode(errors="replace")
         self.output_code += error_output
         if len(self.output_code) > 100000:
@@ -486,6 +417,8 @@ class Code_Runner:
             pass
     
     def run_finished(self):
+        if self.run_process is None:
+            return
         try:
             self.output.set_active_tab("Program")
             self.output.append_program("\n[Finished]\n")

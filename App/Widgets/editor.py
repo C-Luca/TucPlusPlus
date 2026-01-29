@@ -437,12 +437,6 @@ class Editor(QWidget):
             self.highlighter.rehighlight()
         except Exception:
             pass
-        # Update Run readiness highlight when diagnostics change.
-        try:
-            if self.ui is not None and hasattr(self.ui, "code_runner") and hasattr(self.ui.code_runner, "refresh_ready_highlight"):
-                self.ui.code_runner.refresh_ready_highlight()
-        except Exception:
-            pass
 
     def show_hover(self):
 
