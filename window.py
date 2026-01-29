@@ -1,9 +1,10 @@
-import glob
+﻿import glob
 import logging
 import os
 
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QSplitter, QDialog, QVBoxLayout, QLabel, QLineEdit, QHBoxLayout, QPushButton, QSizePolicy, QFileDialog, QMessageBox, QStackedWidget
 from App.Helpers.CodeRunner import Code_Runner
 from App.Widgets.SettingsDialog import SettingsDialog
@@ -797,7 +798,8 @@ class Ui_MainWindow(QtCore.QObject):
         self.buttonLayout.setContentsMargins(0, 0, 0, 0)
         self.buttons = []
 
-        def add_group(labels):
+        def add_group(labels, icons):
+            i=0
             for label in labels:
                 # b = QtWidgets.QPushButton(label)
                 # b.setObjectName("FunctionButton")
@@ -807,35 +809,46 @@ class Ui_MainWindow(QtCore.QObject):
                     .set_style(self.number_bar_button_style)\
                     .set_cursor(Qt.PointingHandCursor)\
                     .set_focus_policy(Qt.NoFocus)\
+                    .set_icon(icons[i])\
                     .build()
                 self.buttonLayout.addWidget(b)
                 self.buttons.append(b)
                 b.setCheckable(True)
+                i+=1
 
-        add_group(["1","2"])
+        icons=[QIcon("./SVGs/shortcut.svg"),QIcon("./SVGs/settings.svg")]
+        add_group(["1","2"], icons)
         #Settings and Shortcut 
         self.buttonLayout.addSpacing(60)  
         # Open File, Open Folder, New File, Save File
-        add_group(["3", "4", "5","6"])
+        icons=[QIcon("./SVGs/openfile.svg"),QIcon("./SVGs/openfolder.svg"),QIcon("./SVGs/newfile.svg"),QIcon("./SVGs/savefile.svg")]
+        add_group(["3", "4", "5","6"],icons)
         self.buttonLayout.addSpacing(60)
         # Undo and Redo
-        add_group(["7", "8"])
+        icons=[QIcon("./SVGs/undo.svg"),QIcon("./SVGs/redo.svg")]
+        add_group(["7", "8"],icons)
         self.buttonLayout.addSpacing(60)
         # Cut, Copy, Paste, Select All
-        add_group([ "9", "10", "11", "12"])
+        icons=[QIcon("./SVGs/cut.svg"),QIcon("./SVGs/copy.svg"),QIcon("./SVGs/paste.svg"),QIcon("./SVGs/selectall.svg")]
+        add_group([ "9", "10", "11", "12"],icons)
         self.buttonLayout.addSpacing(60)
         # AI Chatbot
-        add_group(["13"])
+        icons=[QIcon("./SVGs/aichat.svg")]
+        add_group(["13"],icons)
         self.buttonLayout.addSpacing(60)
         # Open Terminal, Run Code, Stop Code
-        add_group(["14", "15","16"])
+        icons=[QIcon("./SVGs/terminal.svg"),QIcon("./SVGs/runcode.svg"),QIcon("./SVGs/stoprun.svg")]
+        add_group(["14", "15","16"],icons)
         self.buttonLayout.addSpacing(60)
-        add_group(["17", "18", "19"])  # Comment, Multi-line comment, Format
+        icons=[QIcon("./SVGs/comment.svg"),QIcon("./SVGs/multiline.svg"),QIcon("./SVGs/format.svg")]
+        add_group(["17", "18", "19"],icons)  # Comment, Multi-line comment, Format
         self.buttonLayout.addSpacing(60)
         # Find, Replace 
-        add_group(["20", "21"])
+        icons=[QIcon("./SVGs/find.svg"),QIcon("./SVGs/replace.svg")]
+        add_group(["20", "21"],icons)
         self.buttonLayout.addSpacing(60)
-        add_group(["22", "23"])  # Zoom In, Zoom Out
+        icons=[QIcon("./SVGs/zoomin.svg"),QIcon("./SVGs/zoomout.svg")]
+        add_group(["22", "23"],icons)  # Zoom In, Zoom Out
 
         # pune layout-ul în grid
         self.gridLayout.addLayout(self.buttonLayout, 4, 0, 1, 2)
@@ -844,64 +857,65 @@ class Ui_MainWindow(QtCore.QObject):
     def connect_buttons_list(self, MainWindow):
         BI = self.ButtonIndex  # Shorthand for button indices
 
-        self.buttons[BI.SETTINGS].setText("Settings")
+        self.buttons[BI.PLACEHOLDER_1].setText("")
+        self.buttons[BI.SETTINGS].setText("")
         self.buttons[BI.SETTINGS].clicked.connect(lambda: self.show_settings_dialog(MainWindow=MainWindow))
         
         # File operations
-        self.buttons[BI.NEW_FILE].setText("New File")
+        self.buttons[BI.NEW_FILE].setText("")
         self.buttons[BI.NEW_FILE].clicked.connect(self.handle_new_file)
-        self.buttons[BI.OPEN_FILE].setText("Open")
+        self.buttons[BI.OPEN_FILE].setText("")
         self.buttons[BI.OPEN_FILE].clicked.connect(self.handle_open_file)
-        self.buttons[BI.OPEN_FOLDER].setText("Open Folder")
+        self.buttons[BI.OPEN_FOLDER].setText("")
         self.buttons[BI.OPEN_FOLDER].clicked.connect(self.handle_open_folder)
-        self.buttons[BI.SAVE_FILE].setText("Save As")
+        self.buttons[BI.SAVE_FILE].setText("")
         self.buttons[BI.SAVE_FILE].clicked.connect(self.handle_save_file)
 
         # Undo/Redo
-        self.buttons[BI.UNDO].setText("Undo")
-        self.buttons[BI.REDO].setText("Redo")
+        self.buttons[BI.UNDO].setText("")
+        self.buttons[BI.REDO].setText("")
         self.buttons[BI.UNDO].clicked.connect(lambda: editor.Utility_Functions.undo(self.plainTextEdit))
         self.buttons[BI.REDO].clicked.connect(lambda: editor.Utility_Functions.redo(self.plainTextEdit))
 
         # Cut, Copy, Paste, Select All
-        self.buttons[BI.CUT].setText("Cut")
-        self.buttons[BI.COPY].setText("Copy")
-        self.buttons[BI.PASTE].setText("Paste")
-        self.buttons[BI.SELECT_ALL].setText("Select All")
+        self.buttons[BI.CUT].setText("")
+        self.buttons[BI.COPY].setText("")
+        self.buttons[BI.PASTE].setText("")
+        self.buttons[BI.SELECT_ALL].setText("")
         self.buttons[BI.CUT].clicked.connect(lambda: editor.Utility_Functions.cut(self.plainTextEdit))
         self.buttons[BI.COPY].clicked.connect(lambda: editor.Utility_Functions.copy(self.plainTextEdit))
         self.buttons[BI.PASTE].clicked.connect(lambda: editor.Utility_Functions.paste(self.plainTextEdit))
         self.buttons[BI.SELECT_ALL].clicked.connect(lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
 
         # AI Chatbot
-        self.buttons[BI.AI_CHATBOT].setText("AI Chatbot")
+        self.buttons[BI.AI_CHATBOT].setText("")
         self.buttons[BI.AI_CHATBOT].clicked.connect(self.toggle_ai_chatbot_tab)
 
         # Terminal and Run controls
-        self.buttons[BI.OPEN_TERMINAL].setText("Open Terminal")
+        self.buttons[BI.OPEN_TERMINAL].setText("")
         self.buttons[BI.OPEN_TERMINAL].clicked.connect(self.toggle_tab_widget)
-        self.buttons[BI.RUN_CODE].setText("Run Code")
+        self.buttons[BI.RUN_CODE].setText("")
         self.buttons[BI.RUN_CODE].clicked.connect(lambda: self.code_runner.run_code())
-        self.buttons[BI.STOP_RUNNING].setText("Stop Running")
+        self.buttons[BI.STOP_RUNNING].setText("")
         self.buttons[BI.STOP_RUNNING].clicked.connect(lambda: Code_Runner.abort_run(self.code_runner))
         
         # Comment and Format
-        self.buttons[BI.COMMENT].setText("Comment")
+        self.buttons[BI.COMMENT].setText("")
         self.buttons[BI.COMMENT].clicked.connect(lambda: self.plainTextEdit.comment_line_or_selection())
-        self.buttons[BI.MULTILINE_COMMENT].setText("/*")
+        self.buttons[BI.MULTILINE_COMMENT].setText("")
         self.buttons[BI.MULTILINE_COMMENT].clicked.connect(lambda: self.plainTextEdit.text_edit.insert_multiple_line_comment())
-        self.buttons[BI.FORMAT].setText("Format")
+        self.buttons[BI.FORMAT].setText("")
         self.buttons[BI.FORMAT].clicked.connect(lambda: self.plainTextEdit.format_code())
 
         # Find and Replace
-        self.buttons[BI.FIND].setText("Find")
+        self.buttons[BI.FIND].setText("")
         self.buttons[BI.FIND].clicked.connect(lambda: self.show_find_dialog())
-        self.buttons[BI.REPLACE].setText("Replace")
+        self.buttons[BI.REPLACE].setText("")
         self.buttons[BI.REPLACE].clicked.connect(lambda: self.show_replace_dialog())
 
         # Zoom
-        self.buttons[BI.ZOOM_IN].setText("Zoom In")
-        self.buttons[BI.ZOOM_OUT].setText("Zoom Out")
+        self.buttons[BI.ZOOM_IN].setText("")
+        self.buttons[BI.ZOOM_OUT].setText("")
         self.buttons[BI.ZOOM_IN].clicked.connect(self.zoomIn)
         self.buttons[BI.ZOOM_OUT].clicked.connect(self.zoomOut)
 

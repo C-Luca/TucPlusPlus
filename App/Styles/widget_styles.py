@@ -7,8 +7,22 @@ consolidation.
 """
 
 from .colors import Colors
+import os
+from PyQt5.QtGui import QFontDatabase
 
+# Calculăm calea absolută către fișierul de font
+_CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+_BASE_DIR = os.path.dirname(_CURRENT_DIR)  # Ieșim din Styles/ în App/
+ROBOTO_MONO_PATH = os.path.join(_BASE_DIR, "Fonts", "RobotoMono-Regular.ttf")
 
+def load_editor_font():
+    """Înregistrează fontul și returnează numele familiei."""
+    font_id = QFontDatabase.addApplicationFont(ROBOTO_MONO_PATH)
+    if font_id != -1:
+        return QFontDatabase.applicationFontFamilies(font_id)[0]
+    return "Monospace" # Fallback dacă eșuează
+
+#FONT_FAMILY = load_editor_font()
 # Editor style
 EDITOR_STYLE = f"""
 QPlainTextEdit {{
