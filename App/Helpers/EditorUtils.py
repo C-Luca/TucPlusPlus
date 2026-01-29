@@ -100,18 +100,39 @@ class EditorUtils:
             editor: The editor instance
             line: Target line (1-based)
             column: Target column (1-based)
+            
+        Raises:
+            ValueError: If line < 1 or column < 1
         """
+        # Input validation
+        if line < 1:
+            raise ValueError(f"line must be >= 1, got {line}")
+        if column < 1:
+            raise ValueError(f"column must be >= 1, got {column}")
+        
         if hasattr(editor.text_edit, 'move_cursor_to'):
             editor.text_edit.move_cursor_to(line, column)
         else:
-            # Fallback implementation
+            # Fallback implementation using findBlockByNumber for O(1) lookup
             from PyQt5.QtGui import QTextCursor
+            
+            document = editor.text_edit.document()
+            block = document.findBlockByNumber(line - 1)  # 0-based block number
+            
+            if not block.isValid():
+                # Line is beyond document end - go to last block
+                block = document.lastBlock()
+            
+            # Calculate position: block start + clamped column offset
+            block_length = block.length() - 1  # -1 for block separator
+            clamped_column = min(column - 1, max(0, block_length))
+            position = block.position() + clamped_column
+            
+            # Clamp to document length
+            position = min(position, document.characterCount() - 1)
+            
             cursor = editor.text_edit.textCursor()
-            cursor.movePosition(QTextCursor.Start)
-            for _ in range(line - 1):
-                cursor.movePosition(QTextCursor.NextBlock)
-            for _ in range(column - 1):
-                cursor.movePosition(QTextCursor.NextCharacter)
+            cursor.setPosition(position)
             editor.text_edit.setTextCursor(cursor)
 
 

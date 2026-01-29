@@ -157,9 +157,23 @@ def create_main_toolbar(ui) -> QtWidgets.QWidget:
         
     Returns:
         Configured toolbar widget
+        
+    Raises:
+        Exception: If toolbar construction fails (after logging)
     """
     builder = ToolbarBuilder()
     toolbar = builder.create_toolbar(48)
+    
+    # Pre-initialize all toolbar attributes to None so callers can detect
+    # incomplete construction instead of getting AttributeError
+    toolbar.btn_new = None
+    toolbar.btn_open_folder = None
+    toolbar.btn_save = None
+    toolbar.run_button = None
+    toolbar.stop_button = None
+    toolbar.run_status_label = None
+    toolbar.btn_format = None
+    toolbar.btn_assistant = None
     
     try:
         st = QtWidgets.QApplication.style()
@@ -206,5 +220,6 @@ def create_main_toolbar(ui) -> QtWidgets.QWidget:
         
     except Exception as e:
         logging.exception("Error creating toolbar: %s", e)
+        raise  # Re-raise to surface construction failure to callers
     
     return toolbar

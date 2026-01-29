@@ -5,7 +5,6 @@ This module provides:
 - MenuBuilder: Menu construction helpers
 - ToolbarBuilder: Toolbar construction helpers
 - ButtonBuilder: Button factory
-- ExplorerPanel: File explorer sidebar
 """
 
 from .ButtonBuilder import ButtonBuilder

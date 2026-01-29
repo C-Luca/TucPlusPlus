@@ -62,9 +62,24 @@ class ThemeManager(QObject):
         """Load theme settings from persistent storage."""
         try:
             settings = QSettings("Tuc", "CppIDE")
-            self._current_theme = settings.value("ui_theme", "dark", type=str)
+            loaded_theme = settings.value("ui_theme", "dark", type=str)
+            
+            # Validate the loaded theme against known themes
+            if loaded_theme in self.THEMES:
+                self._current_theme = loaded_theme
+            else:
+                # Invalid theme saved - reset to default and log warning
+                logging.warning(
+                    "Invalid saved theme '%s' not found in available themes %s; "
+                    "resetting to default 'dark'",
+                    loaded_theme, list(self.THEMES.keys())
+                )
+                self._current_theme = "dark"
+                # Write corrected value back to QSettings
+                settings.setValue("ui_theme", self._current_theme)
         except Exception as e:
             logging.debug("Could not load theme settings: %s", e)
+            self._current_theme = "dark"
     
     def _save_settings(self):
         """Save theme settings to persistent storage."""

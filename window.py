@@ -650,7 +650,7 @@ class Ui_MainWindow(QtCore.QObject):
         
         # Comment and Format
         self.buttons[BI.COMMENT].setText("Comment")
-        self.buttons[BI.COMMENT].clicked.connect(lambda: self.plainTextEdit.format_code)
+        self.buttons[BI.COMMENT].clicked.connect(lambda: self.plainTextEdit.comment_line_or_selection())
         self.buttons[BI.MULTILINE_COMMENT].setText("/*")
         self.buttons[BI.MULTILINE_COMMENT].clicked.connect(lambda: self.plainTextEdit.text_edit.insert_multiple_line_comment())
         self.buttons[BI.FORMAT].setText("Format")

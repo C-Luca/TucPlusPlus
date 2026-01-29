@@ -807,10 +807,16 @@ class Editor(QWidget):
             self.Lsp = None
 
         # Cancel any in-progress format thread
+        # Note: The format worker uses subprocess.run() with a 30s timeout,
+        # so we need to wait at least that long for a clean shutdown
         if self._format_thread is not None:
             try:
                 self._format_thread.quit()
-                self._format_thread.wait(1000)  # Wait up to 1 second
+                # Wait up to 30 seconds to match the subprocess.run() timeout in _FormatWorker
+                if not self._format_thread.wait(30000):
+                    # Thread didn't finish in time - it may still be running
+                    # but we've done our best to wait for it
+                    pass
             except Exception:
                 pass
             self._format_thread = None

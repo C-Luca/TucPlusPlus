@@ -194,7 +194,14 @@ if __name__ == "__main__":
     try:
         if hasattr(ui, 'plainTextEdit') and hasattr(ui.plainTextEdit, 'Lsp'):
             ui.plainTextEdit.Lsp.shutdown()
-    except Exception:
-        pass
+    except (AttributeError, RuntimeError) as e:
+        # AttributeError: LSP object or method doesn't exist
+        # RuntimeError: LSP process already terminated or other runtime issues
+        import logging
+        logging.warning("Error shutting down LSP for ui.plainTextEdit: %s", e)
+    except Exception as e:
+        # Unexpected exception - log with full details
+        import logging
+        logging.exception("Unexpected error shutting down LSP for ui.plainTextEdit: %s", e)
     
     sys.exit(exit_code)

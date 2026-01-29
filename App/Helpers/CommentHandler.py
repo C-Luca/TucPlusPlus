@@ -23,6 +23,9 @@ def comment_line_or_selection(ui):
     editor = ui.plainTextEdit.text_edit
     cursor = editor.textCursor()
     
+    # Use Qt paragraph separator for consistency
+    separator = '\u2029'
+    
     if not cursor.hasSelection():
         # No selection - work on current line
         cursor.select(QtGui.QTextCursor.LineUnderCursor)
@@ -42,17 +45,25 @@ def comment_line_or_selection(ui):
         
         cursor.setPosition(start_cursor.position())
         cursor.setPosition(end_cursor.position(), QtGui.QTextCursor.KeepAnchor)
-        lines = cursor.selectedText().split('\u2029')  # Unicode paragraph separator
+        lines = cursor.selectedText().split(separator)  # Unicode paragraph separator
     
-    # Check if all lines are already commented
-    if all(line.strip().startswith("//") for line in lines):
-        # Uncomment
-        new_lines = [line.replace("//", "", 1) for line in lines]
+    # Check if all non-empty lines are already commented (treat blank lines as OK)
+    if all(line.strip() == "" or line.lstrip().startswith("//") for line in lines):
+        # Uncomment - only strip '//' from lines that actually have it
+        new_lines = []
+        for line in lines:
+            if line.lstrip().startswith("//"):
+                # Find the position of '//' and remove it, preserving indentation
+                idx = line.find("//")
+                new_lines.append(line[:idx] + line[idx+2:])
+            else:
+                # Blank or non-comment line - preserve as is
+                new_lines.append(line)
     else:
         # Comment
         new_lines = ["//" + line for line in lines]
     
-    cursor.insertText("\n".join(new_lines))
+    cursor.insertText(separator.join(new_lines))
     editor.setTextCursor(cursor)
 
 
@@ -63,6 +74,8 @@ def toggle_block_comment(ui):
     Args:
         ui: The main UI instance with plainTextEdit attribute
     """
+    import re
+    
     editor = ui.plainTextEdit.text_edit
     cursor = editor.textCursor()
     
@@ -71,11 +84,23 @@ def toggle_block_comment(ui):
     
     selected_text = cursor.selectedText()
     
-    # Check if already block commented
+    # Check if already block commented using a stricter match:
+    # The entire selection must be exactly one block comment (anchored regex)
     stripped = selected_text.strip()
-    if stripped.startswith("/*") and stripped.endswith("*/"):
-        # Remove block comment
-        new_text = stripped[2:-2].strip()
+    
+    # Use anchored regex to ensure entire selection is a single block comment
+    # Match: starts with /*, ends with */, and no other /* or */ inside
+    block_comment_pattern = re.compile(r'^\s*/\*[\s\S]*\*/\s*$')
+    
+    if block_comment_pattern.match(selected_text):
+        # Verify there's exactly one /* and one */ (no nested or multiple block comments)
+        inner_content = stripped[2:-2]  # Content between /* and */
+        if '/*' not in inner_content and '*/' not in inner_content:
+            # Remove block comment - preserve formatting by not stripping
+            new_text = stripped[2:-2]
+        else:
+            # Multiple block comments inside, don't unwrap
+            new_text = f"/* {selected_text} */"
     else:
         # Add block comment
         new_text = f"/* {selected_text} */"

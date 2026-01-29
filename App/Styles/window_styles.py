@@ -32,9 +32,10 @@ QPushButton::menu-indicator {{
 }}
 """
 
-# Section layout style
+# Section layout style - targets the container widget, not the layout itself
+# (QSS only targets QWidget subclasses, not layouts)
 SECTION_LAYOUT_STYLE = f"""
-QHBoxLayout {{
+QWidget#section_layout_container {{
     background-color: {Colors.BACKGROUND_MAIN};
 }}
 """
@@ -363,8 +364,16 @@ QLabel {{
 # Sidebar container style
 SIDEBAR_CONTAINER_STYLE = f"background: {Colors.BACKGROUND_MAIN}; border: 2px solid {Colors.BACKGROUND_DARK}; border-radius: 12px;"
 
-# Splitter style
-SPLITTER_STYLE = f"QSplitter::handle {{ background: transparent; }} border: none; background: {Colors.PRIMARY};"
+# Splitter style - properly formatted with all properties inside selectors
+SPLITTER_STYLE = f"""
+QSplitter::handle {{
+    background: transparent;
+    border: none;
+}}
+QSplitter {{
+    background: {Colors.PRIMARY};
+}}
+"""
 
 # Central widget style
 CENTRAL_WIDGET_STYLE = f"background-color: {Colors.PRIMARY};"
