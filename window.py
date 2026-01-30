@@ -1,15 +1,17 @@
-﻿from PyQt5 import QtCore, QtGui, QtWidgets
+﻿import glob
+import logging
+import os
+
+from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QSplitter, QDialog, QVBoxLayout, QLabel, QLineEdit, QHBoxLayout, QPushButton, QSizePolicy, QFileDialog, QMessageBox, QStackedWidget
 from App.Helpers.CodeRunner import Code_Runner
-from PyQt5 import QtGui, QtWidgets 
 from App.Widgets.SettingsDialog import SettingsDialog
 from App.Widgets.CustomTitleBar import CustomTitleBar
-import os
 
 from App.Helpers.FileSystem.folder_open import initialize_sidebar_and_splitter, open_folder
 import App.Helpers.FileSystem.FileTab as FileTab, App.Widgets.editor as editor
-from App.Widgets.AiChatWidget import ChatWidget
 import App.Helpers.FileSystem.file_methods as fm
 from App.Helpers.GitIntegration import GitManager
 from App.Widgets.FindReplaceDialog import FindDialog
@@ -18,315 +20,327 @@ from App.Widgets.FindReplaceDialog import ReplaceDialog
 from App.Widgets.TerminalWidget import TerminalWidget
 from App.Widgets.StatusBar import StatusBar
 from Highlighter.theme import HighlighterThemeFactory
+from App.Widgets.WelcomeWidget import WelcomeWidget
+from App.Widgets.CommandPalette import CommandPaletteDialog
+from App.UI.ButtonBuilder import ButtonBuilder
+from App.Widgets.Dialogs.CustomInputDialog import CustomInputDialog
+
+# Import centralized styles
+from App.Styles.window_styles import (
+    MENU_BUTTON_STYLE, MENU_STYLE, NUMBER_BAR_BUTTON_STYLE,
+    TOOLBAR_BUTTON_STYLE, TOOLBAR_PRIMARY_BUTTON_STYLE,
+    TAB_WIDGET_STYLE, TREE_VIEW_STYLE, SIDEBAR_HEADER_STYLE,
+    SIDEBAR_ICON_BAR_STYLE, EXPLORER_SEARCH_STYLE,
+    MOVE_BUTTON_STYLE, CLOSE_BUTTON_STYLE,
+    ROOT_FOLDER_LABEL_STYLE, EXPLORER_TITLE_STYLE,
+    SIDEBAR_CONTAINER_STYLE, SPLITTER_STYLE,
+    MENU_BAR_STYLE
+)
+from App.Styles.colors import Colors
 
 
 class Ui_MainWindow(QtCore.QObject):
-    # Add these styles at the top of your class
-    menu_button_style = """
-    QPushButton {
-        background-color: #344955;
-        color: #78A083;
-        border: 2px solid #78A083;
-        border-radius: 15px;
-        padding: 5px 5px;
-        font-size: 22px;
-        font-family: 'Roboto Mono', 'Roboto', monospace;
-        min-width: 15px;
-        min-height: 10px;
-    }
-    QPushButton:hover, QPushButton:checked {
-        background-color: #78A083;
-        color: #344955;
-        border: 2px solid #344955;
-    }
-    QPushButton::menu-indicator {
-        image: none;
-        width: 0px;
-        height: 0px;
-    }
-    """
-    
-    section_layout_style = """
-    QHBoxLayout {
-        background-color: #23272b;
-        }
-    """
+    # Named button indices to avoid hardcoded magic numbers
+    class ButtonIndex:
+        PLACEHOLDER_1 = 0
+        SETTINGS = 1
+        NEW_FILE = 2
+        OPEN_FILE = 3
+        OPEN_FOLDER = 4
+        SAVE_FILE = 5
+        UNDO = 6
+        REDO = 7
+        CUT = 8
+        COPY = 9
+        PASTE = 10
+        SELECT_ALL = 11
+        AI_CHATBOT = 12
+        OPEN_TERMINAL = 13
+        RUN_CODE = 14
+        STOP_RUNNING = 15
+        COMMENT = 16
+        MULTILINE_COMMENT = 17
+        FORMAT = 18
+        FIND = 19
+        REPLACE = 20
+        ZOOM_IN = 21
+        ZOOM_OUT = 22
 
-    menu_style = """
-    QMenu {
-        background-color: #344955;
-        border: 2px solid #78A083;
-        border-radius: 10px;
-        padding: 8px;
-        min-width: 200px;
-    }
-    QMenu::item {
-        background-color: transparent;
-        color: #78A083;
-        padding: 8px 24px;
-        border-radius: 8px;
-        min-width: 180px;
-    }
-    QMenu::item:selected {
-        background-color: #78A083;
-        color: #344955;
-    }
-    """
+    # Style references from centralized module
+    menu_button_style = MENU_BUTTON_STYLE
+    menu_style = MENU_STYLE
+    number_bar_button_style = NUMBER_BAR_BUTTON_STYLE
+    toolbar_button_style = TOOLBAR_BUTTON_STYLE
+    toolbar_primary_button_style = TOOLBAR_PRIMARY_BUTTON_STYLE
 
-    number_bar_button_style = '''
-    QPushButton#shortcutButton {
-        background-color: #344955 !important;
-        color: #78A083;
-        border: none;
-        border-radius: 8px;
-        padding: 6px 0px;
-        font-size: 16px;
-        min-width: 120px;
-        min-height: 36px;
-        margin: 2px 0px;
-    }
-    QPushButton#shortcutButton:hover, QPushButton#shortcutButton:checked {
-        background-color: #78A083 !important;
-        color: #344955;
-    }
-    '''
+    def setup_menu_bar(self, MainWindow):
+        # Beginner mode toggle (default ON)
+        self.actionBeginnerMode = QtWidgets.QAction("Beginner mode", MainWindow)
+        self.actionBeginnerMode.setCheckable(True)
+        try:
+            settings = QtCore.QSettings("Tuc", "CppIDE")
+            is_beginner = settings.value("ui_beginner_mode", True, type=bool)
+        except Exception:
+            is_beginner = True
+        self.actionBeginnerMode.setChecked(bool(is_beginner))
 
-    def add_sections(self):
-                # Sections (Zona 1)
-        self.sectionLayout = QtWidgets.QHBoxLayout()
-        self.sectionLayout.setSpacing(15)  # distanțiere mai mare între butoane
-        self.sections = []
+        # Compact standard menu bar (beginner-friendly).
+        self.menu_bar = QtWidgets.QMenuBar()
+        self.menu_bar.setNativeMenuBar(False)
+        self.menu_bar.setFixedHeight(26)
+        self.menu_bar.setStyleSheet(MENU_BAR_STYLE)
 
-        # Section names
-        self.section_names = [
-            "Logo", "File", "Edit", "View", "Navigate", 
-            "Code", "Tools", "Run", "Window", "Help"
-        ]
-
-        # Bbutton for each section
-        for name in self.section_names:
-            button = ButtonBuilder(name).set_name(name)\
-                    .set_style(self.menu_button_style)\
-                    .set_cursor(Qt.PointingHandCursor)\
-                    .build()
-
-            # button = QtWidgets.QPushButton(name)
-            # button.setObjectName(name)
-            # button.setStyleSheet(self.menu_button_style)  # Apply style
-            self.sections.append(button)
-            self.sectionLayout.addWidget(button)
-
-    def add_algorithms_menu(self, MainWindow):
-        self.fileMenu = QtWidgets.QMenu()
-        self.actionNewFile = QtWidgets.QAction(MainWindow)
-        self.actionNewFile.setObjectName("actionNewFile")
-        self.actionOpenFile = QtWidgets.QAction(MainWindow)
-        self.actionOpenFile.setObjectName("actionOpenFile")
-        self.actionSaveFile = QtWidgets.QAction(MainWindow)
-        self.actionSaveFile.setObjectName("actionSaveFile")
-        self.actionSaveFileAs = QtWidgets.QAction(MainWindow)
-        self.actionSaveFileAs.setObjectName("actionSaveFileAs")
-        self.actionOpenFolder = QtWidgets.QAction(MainWindow)
-        self.actionOpenFolder.setObjectName("actionOpenFolder")
-
-        self.fileMenu.addAction(self.actionNewFile)
-        self.fileMenu.addAction(self.actionOpenFile)
-        self.fileMenu.addAction(self.actionSaveFile)
-        self.fileMenu.addAction(self.actionSaveFileAs)
-        self.fileMenu.addAction(self.actionOpenFolder)
-
-        #Alg de Sortare
-        self.algorithmsMenu = QtWidgets.QMenu()
-        self.menuSorting = QtWidgets.QMenu("Sorting", self.algorithmsMenu)
-        self.actionBubbleSort = QtWidgets.QAction(MainWindow)
-        self.actionBubbleSort.setObjectName("actionBubbleSort")
-        self.actionInsertionSort = QtWidgets.QAction(MainWindow)
-        self.actionInsertionSort.setObjectName("actionInsertionSort")
-        self.actionQuickSort = QtWidgets.QAction(MainWindow)
-        self.actionQuickSort.setObjectName("actionQuickSort")
-        self.actionMergeSort = QtWidgets.QAction(MainWindow)
-        self.actionMergeSort.setObjectName("actionMergeSort")
-        self.menuSorting.addAction(self.actionBubbleSort)
-        self.menuSorting.addAction(self.actionInsertionSort)
-        self.menuSorting.addAction(self.actionQuickSort)
-        self.menuSorting.addAction(self.actionMergeSort)
-
-        #Alg de Cautare
-        self.menuSearching = QtWidgets.QMenu("Searching", self.algorithmsMenu)
-        self.actionBinarySearch = QtWidgets.QAction(MainWindow)
-        self.actionBinarySearch.setObjectName("actionBinarySearch")
-        self.actionLinearSearch = QtWidgets.QAction(MainWindow)
-        self.actionLinearSearch.setObjectName("actionLinearSearch")
-        self.menuSearching.addAction(self.actionBinarySearch)
-        self.menuSearching.addAction(self.actionLinearSearch)
-
-        #Structuri de Date
-        self.menuDataStructures = QtWidgets.QMenu("Data Structures", self.algorithmsMenu)
-        self.actionLinkedList = QtWidgets.QAction(MainWindow)
-        self.actionLinkedList.setObjectName("actionLinkedList")
-        self.actionStack = QtWidgets.QAction(MainWindow)
-        self.actionStack.setObjectName("actionStack")
-        self.actionQueue = QtWidgets.QAction(MainWindow)
-        self.actionQueue.setObjectName("actionQueue")
-        self.menuDataStructures.addAction(self.actionLinkedList)
-        self.menuDataStructures.addAction(self.actionStack)
-        self.menuDataStructures.addAction(self.actionQueue)
-
-        #Alg de Grafuri
-        self.menuGraphAlgorithms = QtWidgets.QMenu("Graph Algorithms", self.algorithmsMenu)
-        self.actionBFS = QtWidgets.QAction(MainWindow)
-        self.actionBFS.setObjectName("actionBFS")
-        self.actionDFS = QtWidgets.QAction(MainWindow)
-        self.actionDFS.setObjectName("actionDFS")
-        self.menuGraphAlgorithms.addAction(self.actionBFS)
-        self.menuGraphAlgorithms.addAction(self.actionDFS)
-
-        #Alg de Programare Dinamica
-        self.menuDynamicProgramming = QtWidgets.QMenu("Dynamic Programming", self.algorithmsMenu)
-        self.actionFibonacci = QtWidgets.QAction(MainWindow)
-        self.actionFibonacci.setObjectName("actionFibonacci")
-        self.actionKnapsack = QtWidgets.QAction(MainWindow)
-        self.actionKnapsack.setObjectName("actionKnapsack")
-        self.menuDynamicProgramming.addAction(self.actionFibonacci)
-        self.menuDynamicProgramming.addAction(self.actionKnapsack)
-
-        #Alg de tip Shortest Path
-        self.menuShortestPath = QtWidgets.QMenu("Shortest Path", self.algorithmsMenu)
-        self.actionDijkstra = QtWidgets.QAction(MainWindow)
-        self.actionDijkstra.setObjectName("actionDijkstra")
-        self.actionFloydWarshall = QtWidgets.QAction(MainWindow)
-        self.actionFloydWarshall.setObjectName("actionFloydWarshall")
-        self.actionBellmanFord = QtWidgets.QAction(MainWindow)
-        self.actionBellmanFord.setObjectName("actionBellmanFord")
-        self.menuShortestPath.addAction(self.actionDijkstra)
-        self.menuShortestPath.addAction(self.actionFloydWarshall)
-        self.menuShortestPath.addAction(self.actionBellmanFord)
-
-        #Alg Diversi
-        self.menuOther = QtWidgets.QMenu("Other", self.algorithmsMenu)
-        self.actionPrimeCheck = QtWidgets.QAction(MainWindow)
-        self.actionPrimeCheck.setObjectName("actionPrimeCheck")
-        self.actionGCD = QtWidgets.QAction(MainWindow)
-        self.actionGCD.setObjectName("actionGCD")
-        self.menuOther.addAction(self.actionPrimeCheck)
-        self.menuOther.addAction(self.actionGCD)
-
-        # Add submenus to the Algorithms menu
-        self.algorithmsMenu.addMenu(self.menuSorting)
-        self.algorithmsMenu.addMenu(self.menuSearching)
-        self.algorithmsMenu.addMenu(self.menuDataStructures)
-        self.algorithmsMenu.addMenu(self.menuGraphAlgorithms)
-        self.algorithmsMenu.addMenu(self.menuDynamicProgramming)
-        self.algorithmsMenu.addMenu(self.menuShortestPath)
-        self.algorithmsMenu.addMenu(self.menuOther)
-
-        # Apply styles to menus and submenus
+        # Reuse existing File menu/actions created by add_algorithms_menu()
+        self.fileMenu.setTitle("File")
         self.fileMenu.setStyleSheet(self.menu_style)
+
+        self.menuEdit = QtWidgets.QMenu("Edit")
+        self.menuEdit.setStyleSheet(self.menu_style)
+        self.menuView = QtWidgets.QMenu("View")
+        self.menuView.setStyleSheet(self.menu_style)
+        self.menuNavigate = QtWidgets.QMenu("Navigate")
+        self.menuNavigate.setStyleSheet(self.menu_style)
+        self.menuCode = QtWidgets.QMenu("Code")
+        self.menuCode.setStyleSheet(self.menu_style)
+        self.menuTools = QtWidgets.QMenu("Tools")
+        self.menuTools.setStyleSheet(self.menu_style)
+        self.menuRun = QtWidgets.QMenu("Run")
+        self.menuRun.setStyleSheet(self.menu_style)
+        self.menuHelp = QtWidgets.QMenu("Help")
+        self.menuHelp.setStyleSheet(self.menu_style)
+
+        # Actions that used to live on the old toolbar/section buttons
+        self.actionUndo = QtWidgets.QAction("Undo", MainWindow)
+        self.actionRedo = QtWidgets.QAction("Redo", MainWindow)
+        self.actionCut = QtWidgets.QAction("Cut", MainWindow)
+        self.actionCopy = QtWidgets.QAction("Copy", MainWindow)
+        self.actionPaste = QtWidgets.QAction("Paste", MainWindow)
+        self.actionSelectAll = QtWidgets.QAction("Select All", MainWindow)
+        self.actionFind = QtWidgets.QAction("Find", MainWindow)
+        self.actionReplace = QtWidgets.QAction("Replace", MainWindow)
+        self.actionZoomIn = QtWidgets.QAction("Zoom In", MainWindow)
+        self.actionZoomOut = QtWidgets.QAction("Zoom Out", MainWindow)
+        self.actionToggleTerminal = QtWidgets.QAction("Toggle Terminal", MainWindow)
+        self.actionShowBuildOutputs = QtWidgets.QAction("Show build outputs", MainWindow)
+        self.actionShowBuildOutputs.setCheckable(True)
+        self.actionShowBuildOutputs.setChecked(False)
+        self.actionAssistant = QtWidgets.QAction("Assistant", MainWindow)
+        self.actionFormat = QtWidgets.QAction("Format File", MainWindow)
+        self.actionRun = QtWidgets.QAction("Run", MainWindow)
+        self.actionStop = QtWidgets.QAction("Stop", MainWindow)
+        self.actionSettings = QtWidgets.QAction("Settings", MainWindow)
+        self.actionConfigureShortcuts = QtWidgets.QAction("Configure Shortcuts", MainWindow)
+        self.actionAbout = QtWidgets.QAction("About", MainWindow)
+        # Git actions
+        self.actionGitPull = QtWidgets.QAction("Pull", MainWindow)
+        self.actionGitPush = QtWidgets.QAction("Push", MainWindow)
+        self.actionGitStatus = QtWidgets.QAction("Status", MainWindow)
+        self.actionGitCommitPush = QtWidgets.QAction("Commit && Push", MainWindow)
+        self.actionGitBranches = QtWidgets.QAction("Branches...", MainWindow)
+
+        # Wire actions to existing behavior (avoid breaking functionality).
+        self.actionUndo.triggered.connect(lambda: editor.Utility_Functions.undo(self.plainTextEdit))
+        self.actionRedo.triggered.connect(lambda: editor.Utility_Functions.redo(self.plainTextEdit))
+        self.actionCut.triggered.connect(lambda: editor.Utility_Functions.cut(self.plainTextEdit))
+        self.actionCopy.triggered.connect(lambda: editor.Utility_Functions.copy(self.plainTextEdit))
+        self.actionPaste.triggered.connect(lambda: editor.Utility_Functions.paste(self.plainTextEdit))
+        self.actionSelectAll.triggered.connect(lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
+        self.actionFind.triggered.connect(self.show_find_dialog)
+        self.actionReplace.triggered.connect(self.show_replace_dialog)
+        self.actionZoomIn.triggered.connect(self.zoomIn)
+        self.actionZoomOut.triggered.connect(self.zoomOut)
+        self.actionToggleTerminal.triggered.connect(self.toggle_tab_widget)
+        self.actionShowBuildOutputs.toggled.connect(self._on_show_build_outputs_toggled)
+        self.actionAssistant.triggered.connect(
+            lambda: self.plainTextEdit.open_right_panel("Assistant")
+            if hasattr(self, "plainTextEdit") and hasattr(self.plainTextEdit, "open_right_panel")
+            else self.toggle_ai_chatbot_tab()
+        )
+        self.actionFormat.triggered.connect(lambda: self.plainTextEdit.format_code())
+        self.actionRun.triggered.connect(lambda: self.code_runner.run_code())
+        self.actionStop.triggered.connect(lambda: Code_Runner.abort_run(self.code_runner))
+        self.actionSettings.triggered.connect(lambda: self.show_settings_dialog(MainWindow=self.centralwidget.window()))
+        # shortcut_manager is created in main.py; if present, route to it
+        self.actionConfigureShortcuts.triggered.connect(
+            lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None
+        )
+        self.actionAbout.triggered.connect(self.show_about_dialog)
+        # Git action connections (git_manager is created later, so use lambdas with hasattr check)
+        self.actionGitPull.triggered.connect(lambda: self.git_manager.pull() if hasattr(self, 'git_manager') else None)
+        self.actionGitPush.triggered.connect(lambda: self.git_manager.push() if hasattr(self, 'git_manager') else None)
+        self.actionGitStatus.triggered.connect(lambda: self.git_manager.status() if hasattr(self, 'git_manager') else None)
+        self.actionGitCommitPush.triggered.connect(lambda: self.git_manager.commit_and_push() if hasattr(self, 'git_manager') else None)
+        self.actionGitBranches.triggered.connect(lambda: self.git_manager.show_branch_selector() if hasattr(self, 'git_manager') else None)
+        self.actionBeginnerMode.toggled.connect(self.set_beginner_mode)
+
+        # Build menus
+        self.menuEdit.addActions([self.actionUndo, self.actionRedo])
+        self.menuEdit.addSeparator()
+        self.menuEdit.addActions([self.actionCut, self.actionCopy, self.actionPaste, self.actionSelectAll])
+
+        self.menuView.addAction(self.actionToggleTerminal)
+        self.menuView.addAction(self.actionShowBuildOutputs)
+        self.menuView.addSeparator()
+        self.menuView.addAction(self.actionBeginnerMode)
+        self.menuView.addSeparator()
+        self.menuView.addActions([self.actionZoomIn, self.actionZoomOut])
+
+        self.menuNavigate.addActions([self.actionFind, self.actionReplace])
+
+        # Code: algorithms submenu (templates)
+        self.algorithmsMenu.setTitle("Insert Template")
         self.algorithmsMenu.setStyleSheet(self.menu_style)
-        self.menuSorting.setStyleSheet(self.menu_style)
-        self.menuSearching.setStyleSheet(self.menu_style)
-        self.menuDataStructures.setStyleSheet(self.menu_style)
-        self.menuGraphAlgorithms.setStyleSheet(self.menu_style)
-        self.menuDynamicProgramming.setStyleSheet(self.menu_style)
-        self.menuShortestPath.setStyleSheet(self.menu_style)
-        self.menuOther.setStyleSheet(self.menu_style)
-      
-    def connect_buttons(self):
-        for button in self.sections:
-            if button.objectName() == "File":
-                button.setMenu(self.fileMenu) # Existing File menu
-            elif button.objectName() == "Edit":
-                edit_menu = QtWidgets.QMenu(button)
-                edit_menu.addAction("Undo", lambda: editor.Utility_Functions.undo(self.plainTextEdit))
-                edit_menu.addAction("Redo", lambda: editor.Utility_Functions.redo(self.plainTextEdit))
-                edit_menu.addSeparator()
-                edit_menu.addAction("Cut", lambda: editor.Utility_Functions.cut(self.plainTextEdit))
-                edit_menu.addAction("Copy", lambda: editor.Utility_Functions.copy(self.plainTextEdit))
-                edit_menu.addAction("Paste", lambda: editor.Utility_Functions.paste(self.plainTextEdit))
-                edit_menu.addAction("Select All", lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
-                edit_menu.setStyleSheet(self.menu_style)
-                button.setMenu(edit_menu)
-            elif button.objectName() == "View":
-                view_menu = QtWidgets.QMenu(button)
-                view_menu.addAction("Toggle Terminal", self.toggle_tab_widget)
-                view_menu.addAction("Toggle Explorer", self.toggle_sidebar)
-                # Add zoom actions if editor.Utility_Functions has them
-                if hasattr(editor.Utility_Functions, 'zoom_in') and hasattr(editor.Utility_Functions, 'zoom_out'):
-                    view_menu.addSeparator()
-                    view_menu.addAction("Zoom In", lambda: editor.Utility_Functions.zoom_in(self.plainTextEdit))
-                    view_menu.addAction("Zoom Out", lambda: editor.Utility_Functions.zoom_out(self.plainTextEdit))
-                
-                try:
-                    parent_widget = getattr(self, 'centralwidget', None)
-                    themes_menu = QtWidgets.QMenu("Themes", view_menu)
-                    # safe call to factory
-                    get_themes = getattr(HighlighterThemeFactory, "get_available_themes", None)
-                    themes = []
-                    if callable(get_themes):
-                        try:
-                            themes = get_themes()
-                        except Exception as e:
-                            print("Error getting themes:", e)
+        self.menuCode.addMenu(self.algorithmsMenu)
+        self.menuCode.addSeparator()
+        self.menuCode.addAction(self.actionFormat)
 
-                    if not themes:
-                        no_action = QtWidgets.QAction("No themes available", parent_widget)
-                        no_action.setEnabled(False)
-                        themes_menu.addAction(no_action)
-                    else:
-                        for theme_name in themes:
-                            display_name = theme_name.replace('_', ' ').title()
-                            action = QtWidgets.QAction(display_name, parent_widget)
-                            # capture theme_name and call apply
-                            action.triggered.connect(lambda checked, tn=theme_name: self.apply_theme_to_editor(tn))
-                            themes_menu.addAction(action)
-                    
-                    themes_menu.setStyleSheet(self.menu_style)
-                    view_menu.addMenu(themes_menu)
-                except Exception:
-                    pass
+        self.menuTools.addActions([self.actionSettings, self.actionConfigureShortcuts])
+        self.menuTools.addSeparator()
+        # Git submenu
+        self.menuGit = QtWidgets.QMenu("Git", self.menuTools)
+        self.menuGit.setStyleSheet(self.menu_style)
+        self.menuGit.addAction(self.actionGitPull)
+        self.menuGit.addAction(self.actionGitPush)
+        self.menuGit.addAction(self.actionGitStatus)
+        self.menuGit.addAction(self.actionGitCommitPush)
+        self.menuGit.addSeparator()
+        self.menuGit.addAction(self.actionGitBranches)
+        self.menuTools.addMenu(self.menuGit)
 
-                view_menu.setStyleSheet(self.menu_style)
-                button.setMenu(view_menu)
-            elif button.objectName() == "Code":
-                button.setMenu(self.algorithmsMenu) # Existing Code menu (Algorithms)
-            elif button.objectName() == "Run":
-                run_menu = QtWidgets.QMenu(button)
-                run_menu.addAction("Run Code", lambda: self.code_runner.run_code())
-                run_menu.addAction("Stop Running", lambda: Code_Runner.abort_run(self.code_runner))
-                run_menu.setStyleSheet(self.menu_style)
-                button.setMenu(run_menu)
-            elif button.objectName() == "Tools":
-                tools_menu = QtWidgets.QMenu(button)
-                tools_menu.addAction("Settings", lambda: self.show_settings_dialog(MainWindow=self.centralwidget.window()))
-                tools_menu.addAction("Configure Shortcuts", lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None) 
-                tools_menu.setStyleSheet(self.menu_style)
-                button.setMenu(tools_menu)
-            # Add more menus for "Navigate", "Window", "Help" as needed
-            # For "Logo", you might want a different action, like showing an about dialog.
-            elif button.objectName() == "Logo":
-                # Example: Show an about dialog or link to a website
-                pass # Implement desired action for Logo button
-            elif button.objectName() == "Navigate":
-                # Example: Add find/replace actions
-                navigate_menu = QtWidgets.QMenu(button)
-                navigate_menu.addAction("Find", self.show_find_dialog)
-                navigate_menu.addAction("Replace", self.show_replace_dialog)
-                navigate_menu.setStyleSheet(self.menu_style)
-                button.setMenu(navigate_menu)
-            elif button.objectName() == "Window":
-                window_menu = QtWidgets.QMenu(button)
-                if hasattr(editor.Utility_Functions, 'zoom_in') and hasattr(editor.Utility_Functions, 'zoom_out'):
-                    window_menu.addAction("Zoom In", lambda: editor.Utility_Functions.zoom_in(self.plainTextEdit))
-                    window_menu.addAction("Zoom Out", lambda: editor.Utility_Functions.zoom_out(self.plainTextEdit))
-                # Add other window management actions if needed
-                window_menu.setStyleSheet(self.menu_style)
-                button.setMenu(window_menu)
-            elif button.objectName() == "Help":
-                help_menu = QtWidgets.QMenu(button)
-                help_menu.addAction("About", self.show_about_dialog)
-                # Add other help actions if needed (e.g., View Documentation)
-                help_menu.setStyleSheet(self.menu_style)
-                button.setMenu(help_menu)
+        self.menuRun.addAction(self.actionRun)
+        self.menuRun.addAction(self.actionStop)
+
+        self.menuHelp.addAction(self.actionAbout)
+
+        # Attach to menu bar
+        self.menu_bar.addMenu(self.fileMenu)
+        self.menu_bar.addMenu(self.menuEdit)
+        self.menu_bar.addMenu(self.menuView)
+        self.menu_bar.addMenu(self.menuNavigate)
+        self.menu_bar.addMenu(self.menuCode)
+        self.menu_bar.addMenu(self.menuTools)
+        self.menu_bar.addMenu(self.menuRun)
+        self.menu_bar.addMenu(self.menuHelp)
+
+    def setup_main_toolbar(self):
+        # Single, prioritized toolbar row (beginner-first).
+        self.toolbar_bar = QtWidgets.QWidget()
+        self.toolbar_bar.setObjectName("main_toolbar")
+        self.toolbar_bar.setFixedHeight(48)
+        self.toolbar_bar.setStyleSheet("background: #23272b; border-bottom: 1px solid #1e222a;")
+
+        layout = QtWidgets.QHBoxLayout(self.toolbar_bar)
+        layout.setContentsMargins(8, 6, 8, 6)
+        layout.setSpacing(8)
+
+        self.btn_new = QtWidgets.QPushButton("New")
+        self.btn_open_folder = QtWidgets.QPushButton("Open Folder")
+        self.btn_save = QtWidgets.QPushButton("Save")
+
+        # Run is the primary action.
+        self.run_button = QtWidgets.QPushButton("Run")
+        self.stop_button = QtWidgets.QPushButton("Stop")
+        self.stop_button.setEnabled(False)
+
+        self.btn_format = QtWidgets.QPushButton("Format")
+        self.btn_assistant = QtWidgets.QPushButton("Assistant")
+
+        # Icons + labels (beginner-friendly). Use standard Qt icons to avoid missing asset paths.
+        try:
+            st = QtWidgets.QApplication.style()
+            self.btn_new.setIcon(st.standardIcon(QtWidgets.QStyle.SP_FileIcon))
+            self.btn_open_folder.setIcon(st.standardIcon(QtWidgets.QStyle.SP_DirOpenIcon))
+            self.btn_save.setIcon(st.standardIcon(QtWidgets.QStyle.SP_DialogSaveButton))
+            self.run_button.setIcon(st.standardIcon(QtWidgets.QStyle.SP_MediaPlay))
+            self.stop_button.setIcon(st.standardIcon(QtWidgets.QStyle.SP_MediaStop))
+            self.btn_format.setIcon(st.standardIcon(QtWidgets.QStyle.SP_BrowserReload))
+            self.btn_assistant.setIcon(st.standardIcon(QtWidgets.QStyle.SP_MessageBoxInformation))
+        except Exception as e:
+            logging.debug("Could not set toolbar icons: %s", e)
+
+        for b in (self.btn_new, self.btn_open_folder, self.btn_save, self.stop_button, self.btn_format, self.btn_assistant):
+            b.setStyleSheet(self.toolbar_button_style)
+            b.setCursor(Qt.PointingHandCursor)
+        self.run_button.setStyleSheet(self.toolbar_primary_button_style)
+        self.run_button.setCursor(Qt.PointingHandCursor)
+
+        self.run_status_label = QtWidgets.QLabel("Ready")
+        self.run_status_label.setStyleSheet("color: #a9b4c0; padding-left: 4px; padding-right: 4px;")
+
+        layout.addWidget(self.btn_new)
+        layout.addWidget(self.btn_open_folder)
+        layout.addWidget(self.btn_save)
+        layout.addSpacing(8)
+        layout.addWidget(self.run_button)
+        layout.addWidget(self.stop_button)
+        layout.addWidget(self.run_status_label)
+        layout.addStretch()
+        layout.addWidget(self.btn_format)
+        layout.addWidget(self.btn_assistant)
+
+        # Wire to existing handlers
+        self.btn_new.clicked.connect(self.handle_new_file)
+        self.btn_open_folder.clicked.connect(self.handle_open_folder)
+        self.btn_save.clicked.connect(self.handle_save_file)
+        self.btn_format.clicked.connect(lambda: self.plainTextEdit.format_code())
+        self.btn_assistant.clicked.connect(
+            lambda: self.plainTextEdit.open_right_panel("Assistant")
+            if hasattr(self, "plainTextEdit") and hasattr(self.plainTextEdit, "open_right_panel")
+            else self.toggle_ai_chatbot_tab()
+        )
+
+        # Run/Stop wired after CodeRunner exists (but buttons exist for CodeRunner to attach too).
+        # We'll still connect here for robustness.
+        # Run/Stop wiring is owned by CodeRunner to avoid double-invocation bugs.
+
+    def _on_show_build_outputs_toggled(self, checked: bool):
+        """Handle Show build outputs toggle action."""
+        try:
+            tree_view = getattr(self, "tree_view", None)
+            if tree_view is None:
+                return
+            proxy_model = getattr(tree_view, "_proxy_model", None)
+            if proxy_model is None:
+                return
+            proxy_model.set_show_build_outputs(bool(checked))
+        except Exception as e:
+            logging.exception("Failed to toggle build outputs visibility: %s", e)
+
+    def set_beginner_mode(self, enabled: bool):
+        """Beginner mode: reduce clutter and show stronger hints."""
+        try:
+            settings = QtCore.QSettings("Tuc", "CppIDE")
+            settings.setValue("ui_beginner_mode", bool(enabled))
+        except Exception as e:
+            logging.exception("Failed to save beginner mode setting: %s", e)
+
+        # In beginner mode, keep bottom Assistant Chat hidden (Assistant lives in right panel).
+        try:
+            for i in range(self.tab_widget.count()):
+                if self.tab_widget.tabText(i) == "Assistant Chat":
+                    self.tab_widget.setTabVisible(i, not enabled)
+                    break
+        except Exception as e:
+            logging.exception("Failed to toggle Assistant Chat tab visibility: %s", e)
+
+    def show_command_palette(self):
+        try:
+            self.command_palette.open_and_focus()
+        except Exception as e:
+            logging.exception("Failed to open command palette: %s", e)
+
+    def show_editor_view(self):
+        try:
+            self.document_stack.setCurrentWidget(self.plainTextEdit)
+        except Exception as e:
+            logging.exception("Failed to show editor view: %s", e)
+
+    def show_welcome_view(self):
+        try:
+            if hasattr(self, "welcome_widget"):
+                self.document_stack.setCurrentWidget(self.welcome_widget)
+        except Exception as e:
+            logging.exception("Failed to show welcome view: %s", e)
 
     def add_sections(self):
         # Dedicated widget to keep the top command bar height stable
@@ -349,6 +363,7 @@ class Ui_MainWindow(QtCore.QObject):
             button.setObjectName(name)
             button.setStyleSheet(self.menu_button_style)
             button.setCursor(Qt.PointingHandCursor)
+            button.setFocusPolicy(Qt.NoFocus)  # Prevent focus retention to keep hover working
             button.setFixedHeight(48)
             self.sections.append(button)
             self.sectionLayout.addWidget(button)
@@ -468,12 +483,209 @@ class Ui_MainWindow(QtCore.QObject):
         self.menuShortestPath.setStyleSheet(self.menu_style)
         self.menuOther.setStyleSheet(self.menu_style)
       
+    def _setup_menu_button(self, button, menu):
+        """
+        Set up a button with hover-zone menu behavior.
+        Each widget (button, menu, submenu) has its own tight hover box.
+        Bridge zones connect parent menus to their submenus for smooth navigation.
+        """
+        # Store references and state on the button
+        button._hover_menu = menu
+        button._menu_visible = False
+        button._submenu_map = {}  # Maps submenu -> parent menu
+        
+        # Timer for checking cursor position (fast interval for responsiveness)
+        button._close_timer = QtCore.QTimer()
+        button._close_timer.setSingleShot(True)
+        button._close_timer.setInterval(30)  # Fast check interval for snappy response
+        
+        # Highlighted style for when menu is open
+        highlighted_style = self.menu_button_style.replace(
+            "QPushButton {",
+            "QPushButton { background-color: " + Colors.ACCENT + "; color: " + Colors.PRIMARY + "; border: 2px solid " + Colors.PRIMARY + ";",
+            1
+        )
+        
+        def get_widget_box(widget, margin=8):
+            """Get the global bounding box of a widget with margin."""
+            rect = widget.rect()
+            global_rect = QtCore.QRect(
+                widget.mapToGlobal(rect.topLeft()),
+                widget.mapToGlobal(rect.bottomRight())
+            )
+            return global_rect.adjusted(-margin, -margin, margin, margin)
+        
+        def get_bridge_zone(parent_menu, submenu):
+            """
+            Get the bridge zone between a parent menu and its submenu.
+            This is the horizontal area connecting them for smooth navigation.
+            """
+            if not parent_menu.isVisible() or not submenu.isVisible():
+                return None
+            
+            parent_rect = get_widget_box(parent_menu, margin=0)
+            submenu_rect = get_widget_box(submenu, margin=0)
+            
+            # Determine if submenu is to the right or left of parent
+            if submenu_rect.left() >= parent_rect.right() - 10:
+                # Submenu is to the right
+                bridge = QtCore.QRect(
+                    parent_rect.right() - 5,
+                    max(parent_rect.top(), submenu_rect.top()) - 10,
+                    submenu_rect.left() - parent_rect.right() + 15,
+                    min(parent_rect.bottom(), submenu_rect.bottom()) - max(parent_rect.top(), submenu_rect.top()) + 20
+                )
+            else:
+                # Submenu is to the left
+                bridge = QtCore.QRect(
+                    submenu_rect.right() - 5,
+                    max(parent_rect.top(), submenu_rect.top()) - 10,
+                    parent_rect.left() - submenu_rect.right() + 15,
+                    min(parent_rect.bottom(), submenu_rect.bottom()) - max(parent_rect.top(), submenu_rect.top()) + 20
+                )
+            
+            return bridge
+        
+        def is_cursor_in_zone():
+            """Check if cursor is within any widget's box or bridge zone."""
+            cursor_pos = QtGui.QCursor.pos()
+            
+            # Check button (with slightly larger margin for the trigger area)
+            btn_box = get_widget_box(button, margin=10)
+            if btn_box.contains(cursor_pos):
+                return True
+            
+            if not button._menu_visible:
+                return False
+            
+            # Check main menu
+            if menu.isVisible():
+                menu_box = get_widget_box(menu, margin=8)
+                if menu_box.contains(cursor_pos):
+                    return True
+                
+                # Check bridge from button to menu
+                btn_rect = get_widget_box(button, margin=0)
+                menu_rect = get_widget_box(menu, margin=0)
+                # Vertical bridge between button and menu
+                bridge_btn_menu = QtCore.QRect(
+                    min(btn_rect.left(), menu_rect.left()),
+                    btn_rect.bottom() - 5,
+                    max(btn_rect.width(), menu_rect.width()),
+                    menu_rect.top() - btn_rect.bottom() + 15
+                )
+                if bridge_btn_menu.contains(cursor_pos):
+                    return True
+            
+            # Check each submenu and its bridge to parent
+            for submenu, parent in button._submenu_map.items():
+                if submenu.isVisible():
+                    submenu_box = get_widget_box(submenu, margin=8)
+                    if submenu_box.contains(cursor_pos):
+                        return True
+                    
+                    # Check bridge zone between parent and submenu
+                    bridge = get_bridge_zone(parent, submenu)
+                    if bridge and bridge.contains(cursor_pos):
+                        return True
+            
+            return False
+        
+        def check_and_close():
+            """Close menu if cursor is not in any hover zone."""
+            if not is_cursor_in_zone():
+                menu.hide()
+                button._menu_visible = False
+                button.setStyleSheet(self.menu_button_style)
+            else:
+                # Cursor is still in a zone, check again later
+                button._close_timer.start()
+        
+        button._close_timer.timeout.connect(check_and_close)
+        
+        def show_menu():
+            """Show the menu below the button."""
+            # If menu is already visible, hide it (toggle behavior)
+            if button._menu_visible:
+                menu.hide()
+                return
+            
+            pos = button.mapToGlobal(button.rect().bottomLeft())
+            menu.popup(pos)
+            button._menu_visible = True
+            button.setStyleSheet(highlighted_style)
+            # Start monitoring after a short delay to let menu fully appear
+            QtCore.QTimer.singleShot(50, lambda: button._close_timer.start())
+        
+        def on_menu_hidden():
+            """Handle menu being hidden (e.g., after action triggered)."""
+            button._menu_visible = False
+            button._close_timer.stop()
+            button.setStyleSheet(self.menu_button_style)
+        
+        def on_hover_enter():
+            """Called when cursor enters a tracked widget - stop close timer."""
+            if button._menu_visible:
+                button._close_timer.stop()
+        
+        def on_hover_leave():
+            """Called when cursor leaves a tracked widget - check immediately."""
+            if button._menu_visible:
+                # Check immediately for snappy response
+                QtCore.QTimer.singleShot(0, check_and_close)
+        
+        # Event filter to detect hover enter/leave
+        class HoverEventFilter(QtCore.QObject):
+            def __init__(self, parent, enter_cb, leave_cb):
+                super().__init__(parent)
+                self._enter_cb = enter_cb
+                self._leave_cb = leave_cb
+            
+            def eventFilter(self, obj, event):
+                if event.type() == QtCore.QEvent.Enter:
+                    self._enter_cb()
+                elif event.type() == QtCore.QEvent.Leave:
+                    self._leave_cb()
+                return False
+        
+        # Build submenu -> parent mapping recursively
+        def map_submenus(parent_menu):
+            """Map each submenu to its parent menu."""
+            for action in parent_menu.actions():
+                submenu = action.menu()
+                if submenu is not None:
+                    button._submenu_map[submenu] = parent_menu
+                    map_submenus(submenu)
+        
+        map_submenus(menu)
+        
+        # Install event filter on button
+        button._event_filter = HoverEventFilter(button, on_hover_enter, on_hover_leave)
+        button.installEventFilter(button._event_filter)
+        
+        # Install event filter on main menu
+        menu._event_filter = HoverEventFilter(menu, on_hover_enter, on_hover_leave)
+        menu.installEventFilter(menu._event_filter)
+        
+        # Install event filter on all submenus
+        for submenu in button._submenu_map.keys():
+            submenu._event_filter = HoverEventFilter(submenu, on_hover_enter, on_hover_leave)
+            submenu.installEventFilter(submenu._event_filter)
+        
+        # Connect menu hidden signal
+        menu.aboutToHide.connect(on_menu_hidden)
+        
+        # Connect button click to show menu
+        button.clicked.connect(show_menu)
+
     def connect_buttons(self):
+        # Store menus as instance attributes so they persist
         for button in self.sections:
             if button.objectName() == "File":
-                button.setMenu(self.fileMenu) # Existing File menu
+                self.fileMenu.setStyleSheet(self.menu_style)
+                self._setup_menu_button(button, self.fileMenu)
             elif button.objectName() == "Edit":
-                edit_menu = QtWidgets.QMenu(button)
+                edit_menu = QtWidgets.QMenu(self.centralwidget)
                 edit_menu.addAction("Undo", lambda: editor.Utility_Functions.undo(self.plainTextEdit))
                 edit_menu.addAction("Redo", lambda: editor.Utility_Functions.redo(self.plainTextEdit))
                 edit_menu.addSeparator()
@@ -482,9 +694,10 @@ class Ui_MainWindow(QtCore.QObject):
                 edit_menu.addAction("Paste", lambda: editor.Utility_Functions.paste(self.plainTextEdit))
                 edit_menu.addAction("Select All", lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
                 edit_menu.setStyleSheet(self.menu_style)
-                button.setMenu(edit_menu)
+                self._edit_menu = edit_menu  # Keep reference
+                self._setup_menu_button(button, edit_menu)
             elif button.objectName() == "View":
-                view_menu = QtWidgets.QMenu(button)
+                view_menu = QtWidgets.QMenu(self.centralwidget)
                 view_menu.addAction("Toggle Terminal", self.toggle_tab_widget)
                 view_menu.addAction("Toggle Explorer", self.toggle_sidebar)
                 # Add zoom actions if editor.Utility_Functions has them
@@ -503,7 +716,7 @@ class Ui_MainWindow(QtCore.QObject):
                         try:
                             themes = get_themes()
                         except Exception as e:
-                            print("Error getting themes:", e)
+                            logging.exception("Error getting themes: %s", e)
 
                     if not themes:
                         no_action = QtWidgets.QAction("No themes available", parent_widget)
@@ -519,51 +732,64 @@ class Ui_MainWindow(QtCore.QObject):
                     
                     themes_menu.setStyleSheet(self.menu_style)
                     view_menu.addMenu(themes_menu)
-                except Exception:
-                    pass
+                except Exception as e:
+                    logging.exception("Error building themes menu: %s", e)
 
                 view_menu.setStyleSheet(self.menu_style)
-                button.setMenu(view_menu)
+                self._view_menu = view_menu  # Keep reference
+                self._setup_menu_button(button, view_menu)
             elif button.objectName() == "Code":
-                button.setMenu(self.algorithmsMenu) # Existing Code menu (Algorithms)
+                self.algorithmsMenu.setStyleSheet(self.menu_style)
+                self._setup_menu_button(button, self.algorithmsMenu)
             elif button.objectName() == "Run":
-                run_menu = QtWidgets.QMenu(button)
+                run_menu = QtWidgets.QMenu(self.centralwidget)
                 run_menu.addAction("Run Code", lambda: self.code_runner.run_code())
                 run_menu.addAction("Stop Running", lambda: Code_Runner.abort_run(self.code_runner))
                 run_menu.setStyleSheet(self.menu_style)
-                button.setMenu(run_menu)
+                self._run_menu = run_menu  # Keep reference
+                self._setup_menu_button(button, run_menu)
             elif button.objectName() == "Tools":
-                tools_menu = QtWidgets.QMenu(button)
+                tools_menu = QtWidgets.QMenu(self.centralwidget)
                 tools_menu.addAction("Settings", lambda: self.show_settings_dialog(MainWindow=self.centralwidget.window()))
-                tools_menu.addAction("Configure Shortcuts", lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None) 
+                tools_menu.addAction("Configure Shortcuts", lambda: self.shortcut_manager.show_config_dialog() if hasattr(self, 'shortcut_manager') else None)
+                tools_menu.addSeparator()
+                # Git commands submenu
+                git_menu = QtWidgets.QMenu("Git", tools_menu)
+                git_menu.addAction("Pull", lambda: self.git_manager.pull() if hasattr(self, 'git_manager') else None)
+                git_menu.addAction("Push", lambda: self.git_manager.push() if hasattr(self, 'git_manager') else None)
+                git_menu.addAction("Status", lambda: self.git_manager.status() if hasattr(self, 'git_manager') else None)
+                git_menu.addAction("Commit && Push", lambda: self.git_manager.commit_and_push() if hasattr(self, 'git_manager') else None)
+                git_menu.addSeparator()
+                git_menu.addAction("Branches...", lambda: self.git_manager.show_branch_selector() if hasattr(self, 'git_manager') else None)
+                git_menu.setStyleSheet(self.menu_style)
+                tools_menu.addMenu(git_menu)
                 tools_menu.setStyleSheet(self.menu_style)
-                button.setMenu(tools_menu)
-            # Add more menus for "Navigate", "Window", "Help" as needed
-            # For "Logo", you might want a different action, like showing an about dialog.
+                self._tools_menu = tools_menu  # Keep reference
+                self._setup_menu_button(button, tools_menu)
+            # For "Logo", no menu needed
             elif button.objectName() == "Logo":
-                # Example: Show an about dialog or link to a website
-                pass # Implement desired action for Logo button
+                pass  # Logo button has no dropdown
             elif button.objectName() == "Navigate":
-                # Example: Add find/replace actions
-                navigate_menu = QtWidgets.QMenu(button)
+                navigate_menu = QtWidgets.QMenu(self.centralwidget)
                 navigate_menu.addAction("Find", self.show_find_dialog)
                 navigate_menu.addAction("Replace", self.show_replace_dialog)
                 navigate_menu.setStyleSheet(self.menu_style)
-                button.setMenu(navigate_menu)
+                self._navigate_menu = navigate_menu  # Keep reference
+                self._setup_menu_button(button, navigate_menu)
             elif button.objectName() == "Window":
-                window_menu = QtWidgets.QMenu(button)
+                window_menu = QtWidgets.QMenu(self.centralwidget)
                 if hasattr(editor.Utility_Functions, 'zoom_in') and hasattr(editor.Utility_Functions, 'zoom_out'):
                     window_menu.addAction("Zoom In", lambda: editor.Utility_Functions.zoom_in(self.plainTextEdit))
                     window_menu.addAction("Zoom Out", lambda: editor.Utility_Functions.zoom_out(self.plainTextEdit))
-                # Add other window management actions if needed
                 window_menu.setStyleSheet(self.menu_style)
-                button.setMenu(window_menu)
+                self._window_menu = window_menu  # Keep reference
+                self._setup_menu_button(button, window_menu)
             elif button.objectName() == "Help":
-                help_menu = QtWidgets.QMenu(button)
+                help_menu = QtWidgets.QMenu(self.centralwidget)
                 help_menu.addAction("About", self.show_about_dialog)
-                # Add other help actions if needed (e.g., View Documentation)
                 help_menu.setStyleSheet(self.menu_style)
-                button.setMenu(help_menu)
+                self._help_menu = help_menu  # Keep reference
+                self._setup_menu_button(button, help_menu)
 
     def setup_buttons(self):
         # Shortcut Buttons (Area 2)
@@ -572,7 +798,8 @@ class Ui_MainWindow(QtCore.QObject):
         self.buttonLayout.setContentsMargins(0, 0, 0, 0)
         self.buttons = []
 
-        def add_group(labels):
+        def add_group(labels, icons):
+            i=0
             for label in labels:
                 # b = QtWidgets.QPushButton(label)
                 # b.setObjectName("FunctionButton")
@@ -581,129 +808,139 @@ class Ui_MainWindow(QtCore.QObject):
                 b = ButtonBuilder(label).set_name(label)\
                     .set_style(self.number_bar_button_style)\
                     .set_cursor(Qt.PointingHandCursor)\
+                    .set_focus_policy(Qt.NoFocus)\
+                    .set_icon(icons[i])\
                     .build()
                 self.buttonLayout.addWidget(b)
                 self.buttons.append(b)
                 b.setCheckable(True)
+                i+=1
 
-        add_group(["1","2"])
+        icons=[QIcon("./SVGs/shortcut.svg"),QIcon("./SVGs/settings.svg")]
+        add_group(["1","2"], icons)
         #Settings and Shortcut 
         self.buttonLayout.addSpacing(60)  
         # Open File, Open Folder, New File, Save File
-        add_group(["3", "4", "5","6"])
+        icons=[QIcon("./SVGs/openfile.svg"),QIcon("./SVGs/openfolder.svg"),QIcon("./SVGs/newfile.svg"),QIcon("./SVGs/savefile.svg")]
+        add_group(["3", "4", "5","6"],icons)
         self.buttonLayout.addSpacing(60)
         # Undo and Redo
-        add_group(["7", "8"])
+        icons=[QIcon("./SVGs/undo.svg"),QIcon("./SVGs/redo.svg")]
+        add_group(["7", "8"],icons)
         self.buttonLayout.addSpacing(60)
         # Cut, Copy, Paste, Select All
-        add_group([ "9", "10", "11", "12"])
+        icons=[QIcon("./SVGs/cut.svg"),QIcon("./SVGs/copy.svg"),QIcon("./SVGs/paste.svg"),QIcon("./SVGs/selectall.svg")]
+        add_group([ "9", "10", "11", "12"],icons)
         self.buttonLayout.addSpacing(60)
         # AI Chatbot
-        add_group(["13"])
+        icons=[QIcon("./SVGs/aichat.svg")]
+        add_group(["13"],icons)
         self.buttonLayout.addSpacing(60)
         # Open Terminal, Run Code, Stop Code
-        add_group(["14", "15","16"])
+        icons=[QIcon("./SVGs/terminal.svg"),QIcon("./SVGs/runcode.svg"),QIcon("./SVGs/stoprun.svg")]
+        add_group(["14", "15","16"],icons)
         self.buttonLayout.addSpacing(60)
-        add_group(["17", "18", "19"])  # Comment, Multi-line comment, Format
+        icons=[QIcon("./SVGs/comment.svg"),QIcon("./SVGs/multiline.svg"),QIcon("./SVGs/format.svg")]
+        add_group(["17", "18", "19"],icons)  # Comment, Multi-line comment, Format
         self.buttonLayout.addSpacing(60)
         # Find, Replace 
-        add_group(["20", "21"])
+        icons=[QIcon("./SVGs/find.svg"),QIcon("./SVGs/replace.svg")]
+        add_group(["20", "21"],icons)
         self.buttonLayout.addSpacing(60)
-        add_group(["22", "23"])  # Zoom In, Zoom Out
+        icons=[QIcon("./SVGs/zoomin.svg"),QIcon("./SVGs/zoomout.svg")]
+        add_group(["22", "23"],icons)  # Zoom In, Zoom Out
 
         # pune layout-ul în grid
         self.gridLayout.addLayout(self.buttonLayout, 4, 0, 1, 2)
         
-    def put_svg_icon(self):
-        # self.buttons[2].setIcon(QtGui.QIcon("svg/New_file.svg"))
-        pass
         
     def connect_buttons_list(self, MainWindow):
+        BI = self.ButtonIndex  # Shorthand for button indices
 
-        self.buttons[1].setText("Settings")
-        self.buttons[1].clicked.connect(lambda: self.show_settings_dialog(MainWindow=MainWindow))
+        self.buttons[BI.PLACEHOLDER_1].setText("")
+        self.buttons[BI.SETTINGS].setText("")
+        self.buttons[BI.SETTINGS].clicked.connect(lambda: self.show_settings_dialog(MainWindow=MainWindow))
         
-        #Aici se deschide o chestie cu settings
-        self.buttons[2].setText("New File")
-        self.buttons[2].clicked.connect(self.handle_new_file)  # New File button
-        self.buttons[3].setText("Open")
-        self.buttons[3].clicked.connect(self.handle_open_file)  # Open File button
-        self.buttons[4].setText("Open Folder")
-        self.buttons[4].clicked.connect(self.handle_open_folder)  
-        self.buttons[5].setText("Save As")
-        self.buttons[5].clicked.connect(self.handle_save_file)# Save File button
+        # File operations
+        self.buttons[BI.NEW_FILE].setText("")
+        self.buttons[BI.NEW_FILE].clicked.connect(self.handle_new_file)
+        self.buttons[BI.OPEN_FILE].setText("")
+        self.buttons[BI.OPEN_FILE].clicked.connect(self.handle_open_file)
+        self.buttons[BI.OPEN_FOLDER].setText("")
+        self.buttons[BI.OPEN_FOLDER].clicked.connect(self.handle_open_folder)
+        self.buttons[BI.SAVE_FILE].setText("")
+        self.buttons[BI.SAVE_FILE].clicked.connect(self.handle_save_file)
 
-        #Setam Undo si Redo pe butoanele 6 si 7
-        self.buttons[6].setText("Undo")
-        self.buttons[7].setText("Redo")
-        self.buttons[6].clicked.connect(lambda: editor.Utility_Functions.undo(self.plainTextEdit))
-        self.buttons[7].clicked.connect(lambda: editor.Utility_Functions.redo(self.plainTextEdit))
+        # Undo/Redo
+        self.buttons[BI.UNDO].setText("")
+        self.buttons[BI.REDO].setText("")
+        self.buttons[BI.UNDO].clicked.connect(lambda: editor.Utility_Functions.undo(self.plainTextEdit))
+        self.buttons[BI.REDO].clicked.connect(lambda: editor.Utility_Functions.redo(self.plainTextEdit))
 
-        #Setam butoanele 8,9,10 ca fiind Copy, Cut si Paste
-        # Set buttons for Cut, Copy, Paste, Select All
-        self.buttons[8].setText("Cut")
-        self.buttons[9].setText("Copy")
-        self.buttons[10].setText("Paste")
-        self.buttons[11].setText("Select All")
-        self.buttons[8].clicked.connect(lambda: editor.Utility_Functions.cut(self.plainTextEdit))
-        self.buttons[9].clicked.connect(lambda: editor.Utility_Functions.copy(self.plainTextEdit))
-        self.buttons[10].clicked.connect(lambda: editor.Utility_Functions.paste(self.plainTextEdit))
-        self.buttons[11].clicked.connect(lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
+        # Cut, Copy, Paste, Select All
+        self.buttons[BI.CUT].setText("")
+        self.buttons[BI.COPY].setText("")
+        self.buttons[BI.PASTE].setText("")
+        self.buttons[BI.SELECT_ALL].setText("")
+        self.buttons[BI.CUT].clicked.connect(lambda: editor.Utility_Functions.cut(self.plainTextEdit))
+        self.buttons[BI.COPY].clicked.connect(lambda: editor.Utility_Functions.copy(self.plainTextEdit))
+        self.buttons[BI.PASTE].clicked.connect(lambda: editor.Utility_Functions.paste(self.plainTextEdit))
+        self.buttons[BI.SELECT_ALL].clicked.connect(lambda: editor.Utility_Functions.select_all(self.plainTextEdit))
 
-        # Set buttons for Copilot
-        self.buttons[12].setText("AI Chatbot")  # AI Chatbot button
-        # self.buttons[12].clicked.connect(lambda: self.tab_widget.setCurrentIndex(1)) # Old connection
-        self.buttons[12].clicked.connect(self.toggle_ai_chatbot_tab) # New connection
-        #Andrei asta ti-o las tie
-        self.buttons[13].setText("Open Terminal")  # Run Code button -> ruleaza codul din editor
-        self.buttons[13].clicked.connect(self.toggle_tab_widget) 
-        self.buttons[14].setText("Run Code")  # Run Code button -> ruleaza codul din editor
-        self.buttons[14].clicked.connect(lambda: self.code_runner.run_code()) 
-        self.buttons[15].setText("Stop Running")  # Comment button -> face linia comentariu sau invers, comentariu il decomenteaza
-        self.buttons[15].clicked.connect(lambda: Code_Runner.abort_run(self.code_runner))  # Stop button -> opreste rularea codului
+        # AI Chatbot
+        self.buttons[BI.AI_CHATBOT].setText("")
+        self.buttons[BI.AI_CHATBOT].clicked.connect(self.toggle_ai_chatbot_tab)
+
+        # Terminal and Run controls
+        self.buttons[BI.OPEN_TERMINAL].setText("")
+        self.buttons[BI.OPEN_TERMINAL].clicked.connect(self.toggle_tab_widget)
+        self.buttons[BI.RUN_CODE].setText("")
+        self.buttons[BI.RUN_CODE].clicked.connect(lambda: self.code_runner.run_code())
+        self.buttons[BI.STOP_RUNNING].setText("")
+        self.buttons[BI.STOP_RUNNING].clicked.connect(lambda: Code_Runner.abort_run(self.code_runner))
         
-        
-        self.buttons[16].setText("Comment")
-        self.buttons[16].clicked.connect(lambda: self.plainTextEdit.format_code)  # Format button -> formateaza codul din editor
-        #butonul asta mi-a dat crash la python so
-        self.buttons[17].setText("/*")
-        self.buttons[17].clicked.connect(lambda: self.plainTextEdit.text_edit.insert_multiple_line_comment())
-        
-        #s-a incercat ceva - mie nu imi merge, ca nu am clang, va rog pe voi sa testati sa spuneti cum e
-        self.buttons[18].setText("Format")
-        self.buttons[18].clicked.connect(lambda: self.plainTextEdit.format_code())  # Format button -> formateaza codul din editor
-        self.buttons[20].setText("Replace")
-        self.buttons[20].clicked.connect(lambda: self.show_replace_dialog())  # Replace button -> deschide dialogul de replace
-        self.buttons[19].setText("Find")
-        self.buttons[19].clicked.connect(lambda: self.show_find_dialog())  # Find button -> deschide dialogul de find
-        self.buttons[21].setText("Zoom In")
-        self.buttons[22].setText("Zoom Out")
-        self.buttons[21].clicked.connect(self.zoomIn)
-        self.buttons[22].clicked.connect(self.zoomOut)
+        # Comment and Format
+        self.buttons[BI.COMMENT].setText("")
+        self.buttons[BI.COMMENT].clicked.connect(lambda: self.plainTextEdit.comment_line_or_selection())
+        self.buttons[BI.MULTILINE_COMMENT].setText("")
+        self.buttons[BI.MULTILINE_COMMENT].clicked.connect(lambda: self.plainTextEdit.text_edit.insert_multiple_line_comment())
+        self.buttons[BI.FORMAT].setText("")
+        self.buttons[BI.FORMAT].clicked.connect(lambda: self.plainTextEdit.format_code())
 
-        # # și legi semnalele de care ai nevoie
-        # self.buttons[17].clicked.connect(self.code_runner.abort_run)
+        # Find and Replace
+        self.buttons[BI.FIND].setText("")
+        self.buttons[BI.FIND].clicked.connect(lambda: self.show_find_dialog())
+        self.buttons[BI.REPLACE].setText("")
+        self.buttons[BI.REPLACE].clicked.connect(lambda: self.show_replace_dialog())
+
+        # Zoom
+        self.buttons[BI.ZOOM_IN].setText("")
+        self.buttons[BI.ZOOM_OUT].setText("")
+        self.buttons[BI.ZOOM_IN].clicked.connect(self.zoomIn)
+        self.buttons[BI.ZOOM_OUT].clicked.connect(self.zoomOut)
+
+        # Expose canonical Run/Stop buttons for CodeRunner status/highlight logic.
+        self.run_button = self.buttons[BI.RUN_CODE]
+        self.stop_button = self.buttons[BI.STOP_RUNNING]
+        try:
+            if hasattr(self, "code_runner") and self.code_runner is not None and hasattr(self.code_runner, "bind_ui_buttons"):
+                self.code_runner.bind_ui_buttons()
+        except Exception as e:
+            logging.exception("Failed to bind code runner UI buttons: %s", e)
 
     def zoomIn(self):
         editor.Utility_Functions.zoom_in(self.plainTextEdit)
-
         
     def zoomOut(self):
         editor.Utility_Functions.zoom_out(self.plainTextEdit)
 
     def toggle_ai_chatbot_tab(self):
-        ai_chatbot_tab_index = -1
-        for i in range(self.tab_widget.count()):
-            if self.tab_widget.tabText(i) == "AI Chatbot":
-                ai_chatbot_tab_index = i
-                break
-        
-        if ai_chatbot_tab_index != -1:
-            if self.tab_widget.isTabVisible(ai_chatbot_tab_index) and self.tab_widget.currentIndex() == ai_chatbot_tab_index:
-                self.tab_widget.setTabVisible(ai_chatbot_tab_index, False)
-            else:
-                self.tab_widget.setTabVisible(ai_chatbot_tab_index, True)
-                self.tab_widget.setCurrentIndex(ai_chatbot_tab_index)
+        # Assistant now lives in the right panel; keep this handler for legacy buttons.
+        try:
+            if hasattr(self, "plainTextEdit") and hasattr(self.plainTextEdit, "open_right_panel"):
+                self.plainTextEdit.open_right_panel("Assistant")
+        except Exception as e:
+            logging.exception("Failed to toggle AI chatbot tab: %s", e)
 
     def setupUi(self, MainWindow):
  
@@ -724,37 +961,45 @@ class Ui_MainWindow(QtCore.QObject):
         # Custom Title Bar
         self.title_bar = CustomTitleBar(MainWindow)
         self.gridLayout.addWidget(self.title_bar, 0, 0, 1, 2)
-        self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 12), 1, 0, 1, 2)  # spațiu între title bar și meniu
+        self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 4), 1, 0, 1, 2)
 
-        self.add_sections()  # Call the method to add sections
+        # Actions (File + algorithms templates)
+        self.add_algorithms_menu(MainWindow)
 
+        # Restore original top menu design (pill section row + shortcut buttons row)
+        self.add_sections()
+        self.gridLayout.addWidget(self.section_bar, 2, 0, 1, 2)
+        self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 12), 3, 0, 1, 2)
+        self.setup_buttons()
+        self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 8), 5, 0, 1, 2)
 
-        self.code_runner = Code_Runner(self)  
-        self.plainTextEdit = editor.Editor()
+        # Core widgets
+        self.code_runner = Code_Runner(self)
+        self.plainTextEdit = editor.Editor(ui=self)
         self.document_stack = QStackedWidget()
         self.document_stack.setObjectName("document_stack")
+        self.welcome_widget = WelcomeWidget(self)
+        self.document_stack.addWidget(self.welcome_widget)
         self.document_stack.addWidget(self.plainTextEdit)
+        self.document_stack.setCurrentWidget(self.welcome_widget)
 
         self.file_tab_bar = FileTab.File_Tab_Bar(ui = self)  # Use the custom tab bar class
+        # After FileTab init, re-show the Welcome screen if we're in Beginner mode and no file is open.
+        # Use QSettings directly: actionBeginnerMode is only created in setup_menu_bar(), which may not be called.
+        try:
+            settings = QtCore.QSettings("Tuc", "CppIDE")
+            is_beginner = settings.value("ui_beginner_mode", True, type=bool)
+            if is_beginner and self.file_tab_bar.count() == 0:
+                self.show_welcome_view()
+        except Exception as e:
+            logging.exception("Failed to initialize welcome view: %s", e)
 
-        self.add_algorithms_menu(MainWindow)  # Call the method to add algorithms menu
-        
         # create Git manager (default repo = cwd; can be changed later)
         self.git_manager = GitManager(ui=self)
-        self.connect_buttons()  # Call the method to connect buttons
-        
 
-
-
-        # Add the section bar widget to the grid so it keeps its height
-        #aicea va zic sincer ca m am folosit de copilot si nu sunt chiar sigur cum functioneaza grid-ul
-        self.gridLayout.addWidget(self.section_bar, 2, 0, 1, 2)
-        self.gridLayout.addItem(QtWidgets.QSpacerItem(0, 12), 3, 0, 1, 2)  # spațiu între meniu și shortcut buttons
-        self.setup_buttons()
-        # self.put_svg_icon()  # Add SVG icon to the Cut button
-
-
-        self.connect_buttons_list(MainWindow)  # Connect buttons to their respective functions
+        # Wire menus and original toolbar buttons
+        self.connect_buttons()
+        self.connect_buttons_list(MainWindow)
 
 
          #Editor (Zona 4) - legat si de file navigator - Zona 3
@@ -784,68 +1029,23 @@ class Ui_MainWindow(QtCore.QObject):
         # Create header (compact, modern)
         self.sidebar_header = QtWidgets.QWidget()
         self.sidebar_header.setFixedHeight(48)
-        self.sidebar_header.setStyleSheet("""
-            QWidget {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #23272b, stop:1 #263445);
-                border-bottom: 2px solid #1e222a;
-                padding-top: 8px;
-                padding-bottom: 4px;
-            }
-        """)
+        self.sidebar_header.setStyleSheet(SIDEBAR_HEADER_STYLE)
         header_layout = QtWidgets.QHBoxLayout(self.sidebar_header)
         header_layout.setContentsMargins(16, 0, 0, 0)
         header_layout.setSpacing(0)
         title_label = QtWidgets.QLabel("EXPLORER")
-        title_label.setStyleSheet("""
-            QLabel {
-                color: #aee9d1;
-                font-size: 20px;
-                font-weight: bold;
-                letter-spacing: 1.5px;
-                padding-top: 2px;
-                padding-bottom: 2px;
-                /* text-shadow: 1px 1px 2px #000; -> nu exista proprietatea text-shadow */
-            }
-        """)
+        title_label.setStyleSheet(EXPLORER_TITLE_STYLE)
         header_layout.addWidget(title_label)
         header_layout.addStretch()
         # --- Butoane funcționale ---
         self.move_btn = QtWidgets.QPushButton("⇄")
         self.move_btn.setToolTip("Mută Explorer-ul stânga/dreapta")
         self.move_btn.setFixedSize(36, 36)
-        self.move_btn.setStyleSheet("""
-            QPushButton {
-                background: #23272b;
-                border: 1.5px solid #78A083;
-                color: #78A083;
-                font-size: 22px;
-                border-radius: 10px;
-                /* box-shadow: 0 2px 8px #0004;  -> nu exista culoarea #0004*/
-            }
-            QPushButton:hover {
-                background: #78A083;
-                color: #23272b;
-                border: 1.5px solid #aee9d1;
-            }
-        """)
+        self.move_btn.setStyleSheet(MOVE_BUTTON_STYLE)
         self.close_btn = QtWidgets.QPushButton("❌")
         self.close_btn.setToolTip("Închide Explorer-ul")
         self.close_btn.setFixedSize(36, 36)
-        self.close_btn.setStyleSheet("""
-            QPushButton {
-                background: #23272b;
-                border: 1.5px solid #e57373;
-                color: #e57373;
-                font-size: 22px;
-                border-radius: 10px;
-                /* box-shadow: 0 2px 8px #0004; -> nu exista culoarea #0004*/
-            }
-            QPushButton:hover {
-                background: #e57373;
-                color: #fff;
-                border: 1.5px solid #fff;
-            }
-        """)
+        self.close_btn.setStyleSheet(CLOSE_BUTTON_STYLE)
         header_layout.addWidget(self.move_btn)
         header_layout.addWidget(self.close_btn)
         # --- Funcționalitate butoane ---
@@ -866,30 +1066,7 @@ class Ui_MainWindow(QtCore.QObject):
         # Create icon bar (modern, compact)
         self.sidebar_icon_bar = QtWidgets.QWidget()
         self.sidebar_icon_bar.setFixedHeight(44)
-        self.sidebar_icon_bar.setStyleSheet("""
-            QWidget {
-                background: #23272b;
-                border-bottom: 2px solid #1e222a;
-                padding: 6px 0 6px 0;
-            }
-            QPushButton {
-                background: #23272b;
-                /* border: 1.2px solid #444a; -> nu exista culoarea #444a */
-                min-width: 38px;
-                min-height: 38px;
-                max-width: 38px;
-                max-height: 38px;
-                margin: 0 8px;
-                border-radius: 8px;
-                color: #b0b0b0;
-                font-size: 20px;
-            }
-            QPushButton:hover {
-                background: #78A083;
-                color: #23272b;
-                border: 1.2px solid #aee9d1;
-            }
-        """)
+        self.sidebar_icon_bar.setStyleSheet(SIDEBAR_ICON_BAR_STYLE)
         icon_layout = QtWidgets.QHBoxLayout(self.sidebar_icon_bar)
         icon_layout.setContentsMargins(8, 0, 0, 0)
         icon_layout.setSpacing(0)
@@ -946,75 +1123,39 @@ class Ui_MainWindow(QtCore.QObject):
         self.hide_tree_view = hide_tree_view
 
         # Remove margin from sidebar_container
-        self.sidebar_container.setStyleSheet("background: #23272b; border: 2px solid #1e222a; border-radius: 12px;")
+        self.sidebar_container.setStyleSheet(SIDEBAR_CONTAINER_STYLE)
 
         # Remove the first widget (tree_view) from splitter and add sidebar_container
         self.splitter.insertWidget(0, self.sidebar_container)
-        self.splitter.setStyleSheet("QSplitter::handle { background: transparent; } border: none; background: #344955;")
+        self.splitter.setStyleSheet(SPLITTER_STYLE)
         self.splitter.setSizes([250, 950])
-        self.gridLayout.addWidget(self.splitter, 6, 0, 1, 2)
 
         self.terminal = TerminalWidget()  # Use the custom terminal class 
         self.terminal.installEventFilter(self)  # Install event filter for terminal input handling
 
-        self.chat_widget = ChatWidget(self)  # Initialize the AI chat widget
+        # Assistant lives in the right panel; no bottom Assistant tab.
+        self.chat_widget = None
 
         self.tab_widget = QtWidgets.QTabWidget()
         self.tab_widget.setObjectName("tab_widget")
         self.tab_widget.addTab(self.terminal, "Terminal")
-        self.tab_widget.addTab(self.chat_widget, "AI Chatbot")
-        self.tab_widget.addTab(self.code_runner.input, "Input")
         self.tab_widget.addTab(self.code_runner.output, "Output")
+        self.tab_widget.addTab(self.code_runner.input, "Program Input")
         
         self.code_runner.output_tab_number = self.tab_widget.indexOf(self.code_runner.output)
 
-        self.tab_widget.setTabVisible(self.code_runner.output_tab_number, False)
-        self.tab_widget.setStyleSheet("""
-                            QTabWidget {
-                                border: none;
-                                outline: none;
-                                background-color: #344955;
-                            }
-                            QTabWidget::pane {
-                                border: none;
-                                outline: none;
-                                background-color: #344955;
-                                margin: 0px;
-                                padding: 0px;
-                            }
-                            QTabWidget::tab-bar {
-                                border: none;
-                                outline: none;
-                                background-color: #344955;
-                            }
-                            QTabBar {
-                                border: none;
-                                outline: none;
-                                background-color: #344955;
-                            }
-                            QTabBar::tab {
-                                background-color: #344955;
-                                color: #78A083;
-                                border: none;
-                                outline: none;
-                                padding: 8px 16px;
-                                margin: 0px;
-                            }
-                            QTabBar::tab:selected {
-                                background-color: #78A083;
-                                color: #344955;
-                                border: none;
-                                outline: none;
-                            }
-                            """)
+        # Output is a core beginner surface; keep it visible.
+        self.tab_widget.setTabVisible(self.code_runner.output_tab_number, True)
+        self.tab_widget.setStyleSheet(TAB_WIDGET_STYLE)
 
         self.terminal_splitter = QSplitter(Qt.Vertical)
         self.terminal_splitter.addWidget(self.splitter)
         self.terminal_splitter.addWidget(self.tab_widget)
         self.terminal_splitter.setSizes([1000, 100])
-        self.terminal_splitter.setStyleSheet("QSplitter::handle { background: transparent; } border: none; background: #344955;")
+        self.terminal_splitter.setStyleSheet(SPLITTER_STYLE)
 
-        self.gridLayout.addWidget(self.terminal_splitter, 7, 0, 1, 2)
+        # Main content (editor + bottom panel) occupies the remaining space.
+        self.gridLayout.addWidget(self.terminal_splitter, 6, 0, 1, 2)
 
         # Status Bar at the bottom
         self.status_bar = StatusBar()
@@ -1026,37 +1167,52 @@ class Ui_MainWindow(QtCore.QObject):
 
         # Creez un label pentru root folder
         self.root_folder_label = QtWidgets.QLabel()
-        self.root_folder_label.setStyleSheet(
-            "color: #78A083; font-size: 26px; font-weight: bold; padding: 12px 0 12px 16px;"
-        )
+        self.root_folder_label.setStyleSheet(ROOT_FOLDER_LABEL_STYLE)
         self.root_folder_label.setText("")
         self.sidebar_layout.insertWidget(2, self.root_folder_label)  # Adaugă deasupra tree_area
 
+        # Explorer search box (filter files)
+        self.explorer_search = QtWidgets.QLineEdit()
+        self.explorer_search.setPlaceholderText("Search files…")
+        self.explorer_search.setClearButtonEnabled(True)
+        self.explorer_search.setStyleSheet(EXPLORER_SEARCH_STYLE)
+        self.sidebar_layout.insertWidget(3, self.explorer_search)
+        try:
+            if hasattr(self.tree_view, "_proxy_model"):
+                self.explorer_search.textChanged.connect(self.tree_view._proxy_model.set_search_text)
+        except Exception as e:
+            logging.exception("Failed to connect explorer search: %s", e)
+
         # În setupUi, după crearea self.tree_view și self.root_folder_label:
-        self.tree_view.setStyleSheet("""
-            QTreeView {
-                background: #23272b;
-                color: #e0e0e0;
-                border: 2px solid #1e222a;
-                font-size: 16px;
-                padding: 8px 0 8px 10px;
-                font-family: 'Roboto Mono', 'Roboto', monospace;
-                border-radius: 8px;
-            }
-            QTreeView::item:selected {
-                background: #2d323b;
-                color: #aee9d1;
-            }
-            QTreeView::item:hover {
-                background: #31363f;
-            }
-        """)
+        self.tree_view.setStyleSheet(TREE_VIEW_STYLE)
 
         self.file_tab_bar.tabClicked.connect(self.on_tab_clicked)
 
         MainWindow.setCentralWidget(self.centralwidget)
         self.retranslateUi(MainWindow)
         QtCore.QMetaObject.connectSlotsByName(MainWindow)
+
+        # Command Palette (Ctrl+Shift+P)
+        self.command_palette = CommandPaletteDialog(
+            parent=MainWindow,
+            commands=[
+                ("Run", lambda: self.code_runner.run_code()),
+                ("Open Folder", self.handle_open_folder),
+                ("Format File", lambda: self.plainTextEdit.format_code()),
+                ("Toggle Terminal", self.toggle_tab_widget),
+                ("Ask Assistant", lambda: self.plainTextEdit.open_right_panel("Assistant")),
+            ],
+        )
+        QtWidgets.QShortcut(QtGui.QKeySequence("Ctrl+Shift+P"), MainWindow, activated=self.show_command_palette)
+
+        # Apply beginner mode default visibility (use QSettings; actionBeginnerMode may not exist if setup_menu_bar wasn't called)
+        try:
+            settings = QtCore.QSettings("Tuc", "CppIDE")
+            is_beginner = settings.value("ui_beginner_mode", True, type=bool)
+            self.set_beginner_mode(is_beginner)
+        except Exception as e:
+            logging.exception("Failed to apply beginner mode setting: %s", e)
+
     def show_about_dialog(self):
         QtWidgets.QMessageBox.about(self.centralwidget, "About C++ IDE",
                                     "This is a C++ IDE created with PyQt5.\n"
@@ -1096,8 +1252,8 @@ class Ui_MainWindow(QtCore.QObject):
                     try:
                         QtCore.QTimer.singleShot(0, lambda wn=w: (wn.set_highlighter(), getattr(wn, "theme_manager", None) and wn.theme_manager.set_theme(theme_name)))
                         applied = True
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logging.debug("Could not schedule theme via set_highlighter: %s", e)
 
             # 1) try File_Tab_Bar.editors (explicit storage of tab editors)
             ftb = getattr(self, "file_tab_bar", None)
@@ -1105,8 +1261,8 @@ class Ui_MainWindow(QtCore.QObject):
                 try:
                     for editor_widget in list(ftb.editors.values()):
                         schedule_apply(editor_widget)
-                except Exception:
-                    pass
+                except Exception as e:
+                    logging.debug("Error applying theme to file tab bar editors: %s", e)
 
             # 2) main plainTextEdit / editor host
             schedule_apply(getattr(self, "plainTextEdit", None))
@@ -1117,8 +1273,8 @@ class Ui_MainWindow(QtCore.QObject):
                 try:
                     for i in range(ds.count()):
                         schedule_apply(ds.widget(i))
-                except Exception:
-                    pass
+                except Exception as e:
+                    logging.debug("Error applying theme to document stack widgets: %s", e)
 
             if not applied:
                 QMessageBox.information(self.centralwidget, "Theme", f"No editor instances found to apply theme '{theme_name}'.")
@@ -1162,7 +1318,10 @@ class Ui_MainWindow(QtCore.QObject):
             self.handle_open_file_path(new_file_path)
             # Dacă folderul e nou, actualizează Explorer-ul
             self.file_model.setRootPath(folder_path)
-            self.tree_view.setRootIndex(self.file_model.index(folder_path))
+            root_idx = self.file_model.index(folder_path)
+            if hasattr(self.tree_view, "_proxy_model"):
+                root_idx = self.tree_view._proxy_model.mapFromSource(root_idx)
+            self.tree_view.setRootIndex(root_idx)
             self.tree_view.show()
             editor = self.plainTextEdit.text_edit
             if not editor.isVisible():
@@ -1174,6 +1333,8 @@ class Ui_MainWindow(QtCore.QObject):
     def handle_open_file_path(self, file_path):
         if not file_path:
             return
+        # Ensure editor is visible (hide Welcome screen)
+        self.show_editor_view()
 
         if file_path.lower().endswith('.pdf'):
             self.open_pdf_document(file_path)
@@ -1200,6 +1361,8 @@ class Ui_MainWindow(QtCore.QObject):
         """Handle the Save File action."""
 
         current_index = self.file_tab_bar.currentIndex()
+        if current_index < 0:
+            return
         # file_state = self.file_tab_bar.file_states[current_index]
 
 
@@ -1212,19 +1375,16 @@ class Ui_MainWindow(QtCore.QObject):
         )
 
         # Update the file state
-        # self.file_tab_bar.file_states[current_index]["file_path"] = file_path
-        # self.file_tab_bar.file_states[current_index]["saved"] = saved
         self.plainTextEdit.text_edit.file_path = file_path
         self.plainTextEdit.text_edit.saved = saved
         self.file_tab_bar.mark_tab_saved(current_index)
 
     def handle_save_file_as(self):
         """Handle the Save File As action."""
-
         current_index = self.file_tab_bar.currentIndex()
-        # file_state = self.file_tab_bar.file_states[current_index]
+        if current_index < 0:
+            return
 
-        # Call the save_as_file function
         file_path, saved = fm.save_as_file(
             self.plainTextEdit.text_edit,
             self.plainTextEdit.text_edit.file_path
@@ -1232,9 +1392,8 @@ class Ui_MainWindow(QtCore.QObject):
 
         if file_path is None:
             return
+        
         # Update the file state
-        # self.file_tab_bar.file_states[current_index]["file_path"] = file_path
-        # self.file_tab_bar.file_states[current_index]["saved"] = saved
         self.plainTextEdit.text_edit.file_path = file_path
         self.plainTextEdit.text_edit.saved = saved
         self.file_tab_bar.mark_tab_saved(current_index)
@@ -1244,10 +1403,27 @@ class Ui_MainWindow(QtCore.QObject):
         self.file_tab_bar.mark_tab_saved(current_index)
 
     def handle_open_folder(self):
+        # Remember root path before opening to detect if a folder was actually selected
+        old_root = self.file_model.rootPath()
         open_folder(self.file_model, self.tree_view, self)
+        new_root = self.file_model.rootPath()
+
         if not self.sidebar_container.isVisible():
             self.sidebar_container.show()
         self.update_root_folder_label()
+
+        # If a new folder was selected, close welcome and try to open first .cpp file
+        if new_root and new_root != old_root:
+            # Search for .cpp files in the folder
+            cpp_files = glob.glob(os.path.join(new_root, "*.cpp"))
+            cpp_files.sort()  # Sort alphabetically
+
+            if cpp_files:
+                # Open the first .cpp file found
+                self.handle_open_file_path(cpp_files[0])
+            else:
+                # No .cpp files found - just show blank editor (hide welcome)
+                self.show_editor_view()
 
     def retranslateUi(self, MainWindow):
         _translate = QtCore.QCoreApplication.translate
@@ -1296,8 +1472,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.actionOpenFolder.setText(_translate("MainWindow", "Open Folder"))
 
     def eventFilter(self, obj, event):
-        # if obj == self.terminal :
-        #     self.terminal.handle_key_press(event)
+        """Event filter for handling custom events. Currently passes through to parent."""
         return super().eventFilter(obj, event)
 
     def changeEditor(self, new_editor):
@@ -1485,10 +1660,8 @@ class Ui_MainWindow(QtCore.QObject):
         cursor.endEditBlock()
         
     def on_tab_clicked(self, index):
+        """Handle tab click events. Currently a placeholder for future functionality."""
         pass
-        # print(f"[DEBUG] Tab {index} clicked!")
-        # Sterg orice workaround care forta saved=True sau update_tab_saved_indicator aici
-        # Las doar logica de comparatie de continut sa decida dot-ul
         
     def update_status_bar_for_file(self, file_path, content=None):
         """Update the status bar with information about the current file."""
@@ -1514,7 +1687,8 @@ class Ui_MainWindow(QtCore.QObject):
         try:
             self.plainTextEdit.cursorPositionChanged.disconnect()
             self.plainTextEdit.selectionChanged.disconnect()
-        except:
+        except (TypeError, RuntimeError):
+            # Signals may not be connected; ignore disconnect errors
             pass
             
         self.plainTextEdit.cursorPositionChanged.connect(self.status_bar.update_cursor_position)
@@ -1535,140 +1709,6 @@ class Ui_MainWindow(QtCore.QObject):
             self.tab_widget.hide()
         else:
             self.tab_widget.show()
-class CustomInputDialog(QDialog):
-    def __init__(self, title, label_text, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle(title)
-        self.setModal(True)
-        self.setFixedSize(520, 270)
-        self.setStyleSheet("""
-            QDialog {
-                background-color: #23272b;
-                border-radius: 16px;
-                min-height: 220px;
-            }
-            QLabel#DialogTitle {
-                color: #78A083;
-                font-size: 22px;
-                font-weight: bold;
-                margin-bottom: 18px;
-                qproperty-alignment: AlignCenter;
-            }
-            QLabel {
-                color: #78A083;
-                font-size: 18px;
-                font-weight: bold;
-                margin-bottom: 10px;
-                background: transparent;
-                border: none;
-                border-radius: 12px;
-            }
-            QLineEdit#DialogInput {
-                background: #181b1f;
-                color: #e0e0e0;
-                border: 2px solid #78A083;
-                border-radius: 12px;
-                font-size: 20px;
-                padding: 10px 18px;
-                margin-bottom: 28px;
-            }
-            QPushButton {
-                background-color: #344955;
-                color: #78A083;
-                border: none;
-                border-radius: 10px;
-                font-size: 20px;
-                padding: 12px 36px;
-                margin: 0 16px;
-            }
-            QPushButton:hover {
-                background-color: #78A083;
-                color: #344955;
-            }
-        """)
-        layout = QVBoxLayout(self)
-        layout.setSpacing(10)
-        layout.setContentsMargins(32, 18, 32, 18)
-        title = QLabel(title)
-        title.setObjectName("DialogTitle")
-        layout.addWidget(title)
-        label = QLabel(label_text)
-        layout.addWidget(label)
-        input_container = QtWidgets.QWidget()
-        input_container.setFixedWidth(480)
-        input_hbox = QHBoxLayout(input_container)
-        input_hbox.setContentsMargins(0, 16, 0, 16)
-        input_hbox.setSpacing(0)
-        self.input = QLineEdit()
-        self.input.setObjectName("DialogInput")
-        self.input.setPlaceholderText("Type name here...")
-        self.input.setFixedHeight(75)
-        self.input.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-        self.input.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.input.setFixedWidth(460)
-        input_hbox.addWidget(self.input, 1)
-        layout.addWidget(input_container)
-        btn_layout = QHBoxLayout()
-        btn_layout.setSpacing(20)
-        self.ok_btn = QPushButton("OK")
-        self.cancel_btn = QPushButton("Cancel")
-        btn_layout.addStretch()
-        btn_layout.addWidget(self.ok_btn)
-        btn_layout.addWidget(self.cancel_btn)
-        btn_layout.addStretch()
-        layout.addLayout(btn_layout)
-        self.ok_btn.clicked.connect(self.accept)
-        self.cancel_btn.clicked.connect(self.reject)
-   
-    def getText(self):
-        return self.input.text()
-
-class fileHandler():
-    def __init__ (self, ui):
-        self.ui = ui
-
-    def handle_new_file(self):
-            # get_file_path()
-            # create_text_edit()
-            # create_tab()
-            # link_tab_to_text_edit()
-            # switch_text_edit()
-        new_file_name = fm.new_file(self.ui.plainTextEdit.text_edit)
-        if new_file_name:
-            self.ui.file_tab_bar.add_new_tab(new_file_name, new_file_name)
-
-        # Ascund header-ul QTreeView (Name)
-        self.ui.tree_view.header().hide()
-        self.ui.tree_view.header().setVisible(False)
-        self.ui.tree_view.setHeaderHidden(True)
-        # Măresc fontul pentru item-urile din QTreeView
-        self.ui.tree_view.setStyleSheet("QTreeView { background: #23272b; color: #e0e0e0; border: none; font-size: 17px; } QTreeView::item:selected { background: #31363b; color: #78A083; }")
-
-class ButtonBuilder():
-    def __init__(self, name = None):
-        super().__init__()
-        self.component = QtWidgets.QPushButton(name)
-    
-    def set_name(self, name):
-        self.component.setObjectName(name)
-        return self
-
-    def set_text(self, text):
-        self.component.setText(text)
-        return self
-    
-    def set_style(self, style):
-        self.component.setStyleSheet(style)
-        return self
-    
-    def set_click_handler(self, handler):
-        self.component.clicked.connect(handler)
-        return self
-    
-    def set_cursor(self, cursor):
-        self.component.setCursor(cursor)
-        return self
-
-
-    def build(self):
-        return self.component
+# Legacy classes moved to separate modules:
+# - CustomInputDialog -> App.Widgets.Dialogs.CustomInputDialog
+# - ButtonBuilder -> App.UI.ButtonBuilder

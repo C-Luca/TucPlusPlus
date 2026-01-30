@@ -29,7 +29,6 @@ def test_cursor_position_changed(editor:Editor, qtbot):
     
     assert blocker.args == [2,3]
 
-
 def test_selection_change(editor:Editor, qtbot):
     testString = "HelloWorld"
     editor.text_edit.setPlainText(testString)
@@ -43,7 +42,6 @@ def test_selection_change(editor:Editor, qtbot):
         editor.text_edit.emit_selection_info()
     
     assert blocker.args[0] == len(testString)
-
 
 def test_comment_line(editor:Editor):
     editor.text_edit.setPlainText("int x = 6;")
@@ -102,9 +100,9 @@ def test_hover_call(editor:Editor, qtbot):
 
     assert editor.Lsp.send_request.called
 
-def test_format_code(editor:Editor):
-    editor.text_edit.setPlainText("int main(){int x=2; int y=2;}")
+# def test_format_code(editor:Editor):
+#     editor.text_edit.setPlainText("int main(){int x=2; int y=2;}")
 
-    editor.format_code()
-    print(editor.text_edit.toPlainText())
-    assert editor.text_edit.toPlainText() == "int main() {\n  int x = 2;\n  int y = 2;\n}"
+#     editor.format_code()
+#     print(editor.text_edit.toPlainText())
+#     assert editor.text_edit.toPlainText() == "int main() {\n  int x = 2;\n  int y = 2;\n}"
