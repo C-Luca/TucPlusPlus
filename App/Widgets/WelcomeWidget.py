@@ -1,7 +1,10 @@
 import logging
 import os
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QFileDialog, QMessageBox
+from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
+                             QPushButton, QFrame, QFileDialog, QMessageBox,
+                             QGridLayout, QSpacerItem, QSizePolicy)
+from PyQt5.QtGui import QFont, QPainter, QColor
 
 
 HELLO_WORLD = """#include <iostream>
@@ -31,87 +34,392 @@ int main(){
 }
 """
 
+ARRAYS_TEMPLATE = """#include <iostream>
+using namespace std;
+
+int main(){
+    int arr[] = {1, 2, 3, 4, 5};
+    int n = sizeof(arr) / sizeof(arr[0]);
+    
+    for(int i = 0; i < n; i++) {
+        cout << arr[i] << " ";
+    }
+    return 0;
+}
+"""
+
+FUNCTIONS_TEMPLATE = """#include <iostream>
+using namespace std;
+
+int add(int a, int b) {
+    return a + b;
+}
+
+int main(){
+    int result = add(5, 3);
+    cout << "5 + 3 = " << result << endl;
+    return 0;
+}
+"""
+
+CLASSES_TEMPLATE = """#include <iostream>
+#include <string>
+using namespace std;
+
+class Student {
+public:
+    string name;
+    int age;
+    
+    Student(string n, int a) : name(n), age(a) {}
+    
+    void display() {
+        cout << "Name: " << name << ", Age: " << age << endl;
+    }
+};
+
+int main(){
+    Student s("John", 20);
+    s.display();
+    return 0;
+}
+"""
+
 
 class WelcomeWidget(QWidget):
+    """Modern welcome screen with quick actions and templates."""
+    
+    # Style constants
+    COLORS = {
+        'bg': '#1e1e1e',
+        'card_bg': '#23272b',
+        'card_border': '#3d444d',
+        'card_hover': '#2d323b',
+        'accent': '#4a8f5d',
+        'accent_green': '#4a8f5d',
+        'accent_orange': '#f78166',
+        'accent_purple': '#a371f7',
+        'text_primary': '#e0e0e0',
+        'text_secondary': '#a9b4c0',
+        'text_muted': '#7a8694',
+    }
+    
     def __init__(self, ui, parent=None):
         super().__init__(parent)
         self.ui = ui
-
-        root = QVBoxLayout(self)
-        root.setContentsMargins(24, 24, 24, 24)
-        root.setSpacing(16)
-
+        self._bg_color = QColor(self.COLORS['bg'])
+        self._setup_ui()
+    
+    def paintEvent(self, event):
+        """Paint the background directly to ensure it's always visible."""
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), self._bg_color)
+        painter.end()
+        super().paintEvent(event)
+    
+    def _setup_ui(self):
+        """Set up the welcome screen UI."""
+        main_layout = QHBoxLayout(self)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
+        
+        # Add left stretch for centering
+        main_layout.addStretch(1)
+        
+        # Center container with fixed max width
+        center_widget = QWidget()
+        center_widget.setStyleSheet("background: transparent;")
+        center_widget.setMaximumWidth(900)
+        center_widget.setMinimumWidth(700)
+        center_layout = QVBoxLayout(center_widget)
+        center_layout.setContentsMargins(40, 60, 40, 60)
+        center_layout.setSpacing(45)
+        
+        # Header section
+        header = self._create_header()
+        center_layout.addLayout(header)
+        
+        # Quick actions section
+        actions_section = self._create_quick_actions()
+        center_layout.addLayout(actions_section)
+        
+        # Templates section
+        templates_section = self._create_templates_section()
+        center_layout.addLayout(templates_section)
+        
+        # Add stretch to push content to top
+        center_layout.addStretch()
+        
+        # Footer
+        footer = self._create_footer()
+        center_layout.addLayout(footer)
+        
+        main_layout.addWidget(center_widget)
+        
+        # Add right stretch for centering
+        main_layout.addStretch(1)
+    
+    def _create_header(self):
+        """Create the header with logo and title."""
+        layout = QVBoxLayout()
+        layout.setSpacing(16)
+        
+        # Logo/Icon (using text emoji as placeholder)
+        logo = QLabel("⚡")
+        logo.setStyleSheet(f"""
+            font-size: 56px;
+            color: {self.COLORS['accent']};
+        """)
+        
+        # Title
         title = QLabel("Welcome to TuC++")
-        title.setStyleSheet("color: #e0e0e0; font-size: 24px; font-weight: 700;")
-        subtitle = QLabel("Start quickly with a folder or a template.")
-        subtitle.setStyleSheet("color: #a9b4c0; font-size: 14px;")
-
-        root.addWidget(title)
-        root.addWidget(subtitle)
-
-        row = QHBoxLayout()
-        row.setSpacing(12)
-
-        btn_new = QPushButton("New C++ file")
-        btn_open = QPushButton("Open folder")
-        btn_sample = QPushButton("Run sample (Hello World)")
-
-        for b in (btn_new, btn_open, btn_sample):
-            b.setCursor(Qt.PointingHandCursor)
-            b.setStyleSheet("""
-                QPushButton {
-                    background: #23272b;
-                    color: #e0e0e0;
-                    border: 1px solid #2d323b;
-                    border-radius: 10px;
-                    padding: 10px 12px;
-                    font-size: 14px;
-                }
-                QPushButton:hover { background: #2d323b; }
-            """)
-
-        row.addWidget(btn_new)
-        row.addWidget(btn_open)
-        row.addWidget(btn_sample)
-        row.addStretch()
-        root.addLayout(row)
-
-        sep = QFrame()
-        sep.setFrameShape(QFrame.HLine)
-        sep.setStyleSheet("color: #1e222a;")
-        root.addWidget(sep)
-
-        templates_title = QLabel("Templates")
-        templates_title.setStyleSheet("color: #e0e0e0; font-size: 16px; font-weight: 600;")
-        root.addWidget(templates_title)
-
-        btn_hw = QPushButton("Hello World")
-        btn_io = QPushButton("Input / Output")
-        btn_loops = QPushButton("Loops")
-        for b in (btn_hw, btn_io, btn_loops):
-            b.setCursor(Qt.PointingHandCursor)
-            b.setStyleSheet("""
-                QPushButton {
-                    text-align: left;
-                    background: #23272b;
-                    color: #e0e0e0;
-                    border: 1px solid #2d323b;
-                    border-radius: 10px;
-                    padding: 10px 12px;
-                    font-size: 14px;
-                }
-                QPushButton:hover { background: #2d323b; }
-            """)
-            root.addWidget(b)
-
-        root.addStretch()
-
+        title.setStyleSheet(f"""
+            color: {self.COLORS['text_primary']};
+            font-size: 42px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        """)
+        
+        # Subtitle
+        subtitle = QLabel("A modern C++ IDE for learning and development")
+        subtitle.setStyleSheet(f"""
+            color: {self.COLORS['text_secondary']};
+            font-size: 18px;
+            font-weight: 400;
+        """)
+        
+        layout.addWidget(logo)
+        layout.addWidget(title)
+        layout.addWidget(subtitle)
+        
+        return layout
+    
+    def _create_quick_actions(self):
+        """Create quick action buttons."""
+        layout = QVBoxLayout()
+        layout.setSpacing(20)
+        
+        # Section title
+        section_title = QLabel("Quick Start")
+        section_title.setStyleSheet(f"""
+            color: {self.COLORS['text_primary']};
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        """)
+        layout.addWidget(section_title)
+        
+        # Buttons row
+        buttons_layout = QHBoxLayout()
+        buttons_layout.setSpacing(20)
+        
+        # New File button
+        btn_new = self._create_action_button(
+            "📄", "New File", "Create a new C++ file",
+            self.COLORS['accent']
+        )
         btn_new.clicked.connect(lambda: getattr(self.ui, "handle_new_file", lambda: None)())
+        
+        # Open Folder button
+        btn_open = self._create_action_button(
+            "📁", "Open Folder", "Open an existing project",
+            self.COLORS['accent_orange']
+        )
         btn_open.clicked.connect(lambda: getattr(self.ui, "handle_open_folder", lambda: None)())
+        
+        # Run Sample button
+        btn_sample = self._create_action_button(
+            "▶️", "Run Sample", "Try Hello World instantly",
+            self.COLORS['accent_green']
+        )
         btn_sample.clicked.connect(lambda: self._open_template(HELLO_WORLD, run_after=True))
-        btn_hw.clicked.connect(lambda: self._open_template(HELLO_WORLD))
-        btn_io.clicked.connect(lambda: self._open_template(IO_TEMPLATE))
-        btn_loops.clicked.connect(lambda: self._open_template(LOOPS_TEMPLATE))
+        
+        buttons_layout.addWidget(btn_new)
+        buttons_layout.addWidget(btn_open)
+        buttons_layout.addWidget(btn_sample)
+        buttons_layout.addStretch()
+        
+        layout.addLayout(buttons_layout)
+        
+        return layout
+    
+    def _create_action_button(self, icon, title, description, accent_color):
+        """Create a styled action button with icon and description."""
+        btn = QPushButton()
+        btn.setCursor(Qt.PointingHandCursor)
+        btn.setFixedSize(220, 120)
+        
+        # Create internal layout
+        btn_layout = QVBoxLayout(btn)
+        btn_layout.setContentsMargins(20, 18, 20, 18)
+        btn_layout.setSpacing(10)
+        
+        # Icon
+        icon_label = QLabel(icon)
+        icon_label.setStyleSheet("font-size: 32px; background: transparent;")
+        
+        # Title
+        title_label = QLabel(title)
+        title_label.setStyleSheet(f"""
+            color: {self.COLORS['text_primary']};
+            font-size: 16px;
+            font-weight: 600;
+            background: transparent;
+        """)
+        
+        # Description
+        desc_label = QLabel(description)
+        desc_label.setStyleSheet(f"""
+            color: {self.COLORS['text_muted']};
+            font-size: 13px;
+            background: transparent;
+        """)
+        
+        btn_layout.addWidget(icon_label)
+        btn_layout.addWidget(title_label)
+        btn_layout.addWidget(desc_label)
+        btn_layout.addStretch()
+        
+        btn.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {self.COLORS['card_bg']};
+                border: 1px solid {self.COLORS['card_border']};
+                border-radius: 12px;
+                text-align: left;
+            }}
+            QPushButton:hover {{
+                background-color: {self.COLORS['card_hover']};
+                border-color: {accent_color};
+            }}
+            QLabel {{
+                background-color: transparent;
+            }}
+        """)
+        
+        return btn
+    
+    def _create_templates_section(self):
+        """Create templates grid section."""
+        layout = QVBoxLayout()
+        layout.setSpacing(20)
+        
+        # Section title
+        section_title = QLabel("Templates")
+        section_title.setStyleSheet(f"""
+            color: {self.COLORS['text_primary']};
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        """)
+        layout.addWidget(section_title)
+        
+        # Templates grid
+        grid = QGridLayout()
+        grid.setSpacing(16)
+        
+        templates = [
+            ("Hello World", "Basic output example", HELLO_WORLD, "🌍"),
+            ("Input/Output", "Read and write data", IO_TEMPLATE, "⌨️"),
+            ("Loops", "For and while loops", LOOPS_TEMPLATE, "🔄"),
+            ("Arrays", "Working with arrays", ARRAYS_TEMPLATE, "📊"),
+            ("Functions", "Create reusable code", FUNCTIONS_TEMPLATE, "⚙️"),
+            ("Classes", "Object-oriented basics", CLASSES_TEMPLATE, "🏗️"),
+        ]
+        
+        for i, (name, desc, code, icon) in enumerate(templates):
+            btn = self._create_template_button(icon, name, desc)
+            btn.clicked.connect(lambda checked, c=code: self._open_template(c))
+            grid.addWidget(btn, i // 3, i % 3)
+        
+        layout.addLayout(grid)
+        
+        return layout
+    
+    def _create_template_button(self, icon, title, description):
+        """Create a template button."""
+        btn = QPushButton()
+        btn.setCursor(Qt.PointingHandCursor)
+        btn.setFixedHeight(80)
+        btn.setMinimumWidth(240)
+        
+        btn_layout = QHBoxLayout(btn)
+        btn_layout.setContentsMargins(18, 14, 18, 14)
+        btn_layout.setSpacing(14)
+        
+        # Icon
+        icon_label = QLabel(icon)
+        icon_label.setStyleSheet("font-size: 28px; background: transparent;")
+        icon_label.setFixedWidth(36)
+        
+        # Text container
+        text_layout = QVBoxLayout()
+        text_layout.setSpacing(4)
+        
+        title_label = QLabel(title)
+        title_label.setStyleSheet(f"""
+            color: {self.COLORS['text_primary']};
+            font-size: 15px;
+            font-weight: 600;
+            background: transparent;
+        """)
+        
+        desc_label = QLabel(description)
+        desc_label.setStyleSheet(f"""
+            color: {self.COLORS['text_muted']};
+            font-size: 13px;
+            background: transparent;
+        """)
+        
+        text_layout.addWidget(title_label)
+        text_layout.addWidget(desc_label)
+        
+        btn_layout.addWidget(icon_label)
+        btn_layout.addLayout(text_layout)
+        btn_layout.addStretch()
+        
+        # Arrow indicator
+        arrow = QLabel("→")
+        arrow.setStyleSheet(f"""
+            color: {self.COLORS['text_muted']};
+            font-size: 18px;
+            background: transparent;
+        """)
+        btn_layout.addWidget(arrow)
+        
+        btn.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {self.COLORS['card_bg']};
+                border: 1px solid {self.COLORS['card_border']};
+                border-radius: 10px;
+                text-align: left;
+            }}
+            QPushButton:hover {{
+                background-color: {self.COLORS['card_hover']};
+                border-color: {self.COLORS['accent']};
+            }}
+            QLabel {{
+                background-color: transparent;
+            }}
+        """)
+        
+        return btn
+    
+    def _create_footer(self):
+        """Create footer with tips or shortcuts."""
+        layout = QHBoxLayout()
+        
+        tip = QLabel("💡 Tip: Press Ctrl+N to create a new file, Ctrl+O to open a folder")
+        tip.setStyleSheet(f"""
+            color: {self.COLORS['text_muted']};
+            font-size: 14px;
+        """)
+        
+        layout.addWidget(tip)
+        layout.addStretch()
+        
+        return layout
 
     def _open_template(self, text: str, run_after: bool = False):
         try:
