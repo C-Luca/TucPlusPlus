@@ -9,15 +9,14 @@ ALIGN_VCENTER = 0x0080
 
 
 class LineNumberWidget(QWidget):
-    """
-    A widget that displays line numbers alongside a QPlainTextEdit editor.
-    """
     
-    def __init__(self, editor):
+    arrows = {}
+
+    def __init__(self, editor ):
         super().__init__(editor)
         self.editor = editor
         self.setObjectName("LineNumberWidget")
-        
+        self.setMouseTracking(True)
         # Style settings
         self.background_color = QColor("#1e2227")
         self.text_color = QColor("#6b7280")
@@ -32,7 +31,6 @@ class LineNumberWidget(QWidget):
         self.update_width()
         
     def update_width(self):
-        """Calculate and set the width needed to display all line numbers."""
         digits = len(str(max(1, self.editor.blockCount())))
         # Minimum 3 digits width, plus padding
         digits = max(3, digits)
@@ -48,7 +46,6 @@ class LineNumberWidget(QWidget):
             self.setFixedWidth(width)
             
     def update_area(self, rect, dy):
-        """Update the line number area when the editor viewport scrolls."""
         if dy:
             self.scroll(0, dy)
         else:
@@ -58,14 +55,12 @@ class LineNumberWidget(QWidget):
             self.update_width()
             
     def highlight_current_line(self):
-        """Repaint to highlight the current line number."""
         self.update()
         
     def sizeHint(self):
         return QSize(self.width(), 0)
         
     def paintEvent(self, event):
-        """Paint the line numbers."""
         painter = QPainter(self)
         
         # Fill background
@@ -96,6 +91,7 @@ class LineNumberWidget(QWidget):
         # Get font metrics for the smaller font
         from PyQt5.QtGui import QFontMetrics
         line_font_metrics = QFontMetrics(font)
+        editor_line_height = self.editor.fontMetrics().height()
         
         # Paint line numbers for visible blocks
         while block.isValid() and top <= event.rect().bottom():
@@ -111,12 +107,34 @@ class LineNumberWidget(QWidget):
                 else:
                     painter.setPen(self.text_color)
                     painter.setFont(font)
+
+                arrow_width = 15
+                arrow_padding_left = 5
+                text_padding_right = 4
+                arrow_rect = QRect(arrow_padding_left, top, arrow_width + arrow_padding_left, int(bottom - top))
+
+                line_number = block_number+1
+
                 
-                # Draw the line number right-aligned with padding
-                # Center vertically within the line height
+                alllines = [fold.startcursor.block().blockNumber() + 1 for fold in self.editor.allFolds]
+                if line_number in alllines:
+                        index = alllines.index(line_number)
+                        foldableRange = self.editor.allFolds[index]
+                        self.arrows[line_number] = arrow_rect
+                        if not foldableRange.folded:  
+                            painter.drawText(arrow_rect, Qt.AlignCenter, ">")
+                        else:  
+                            painter.save()
+                            painter.translate(arrow_rect.center())
+                            painter.rotate(90) 
+                            square_size = max(arrow_width, arrow_rect.height())
+                            arrow_rect = QRect(-square_size//2 , -square_size//2  , square_size, square_size )
+                            painter.drawText(arrow_rect, Qt.AlignCenter, ">")
+                            painter.restore()
+                    
                 line_height = self.editor.fontMetrics().height()
                 y_offset = (line_height - line_font_metrics.height()) // 2
-                painter.drawText(0, top + y_offset, self.width() - 10, 
+                painter.drawText(0, top + y_offset, self.width() -text_padding_right, 
                                line_font_metrics.height(),
                                ALIGN_RIGHT | ALIGN_VCENTER, number)
             
@@ -128,7 +146,6 @@ class LineNumberWidget(QWidget):
         painter.end()
         
     def set_colors(self, background=None, text=None, current_line=None, border=None):
-        """Update the colors used for painting."""
         if background:
             self.background_color = QColor(background)
         if text:
@@ -138,3 +155,25 @@ class LineNumberWidget(QWidget):
         if border:
             self.border_color = QColor(border)
         self.update()
+
+    def mousePressEvent(self, event):
+        pos = event.pos()
+        for line, rect in self.arrows.items():
+            if rect.contains(pos):
+
+                alllines = [fold.startcursor.block().blockNumber() + 1 for fold in self.editor.allFolds]
+                if line in alllines:
+                    index = alllines.index(line)
+                    self.editor.allFolds[index].toggleFold(self.editor)
+
+    def mouseMoveEvent(self, event):
+        isarrow = False
+        for line, rect in self.arrows.items():
+            if rect.contains(event.pos()):
+                isarrow = True
+                break
+
+        if isarrow:
+            self.setCursor(Qt.PointingHandCursor)  
+        else:
+            self.setCursor(Qt.ArrowCursor)         
