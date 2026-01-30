@@ -1219,6 +1219,8 @@ class Ui_MainWindow(QtCore.QObject):
                 ("Format File", lambda: self.plainTextEdit.format_code()),
                 ("Toggle Terminal", self.toggle_tab_widget),
                 ("Ask Assistant", lambda: self.plainTextEdit.open_right_panel("Assistant")),
+                ("Fold all", lambda:self.plainTextEdit.foldAll()),
+                ("Unfold all", lambda: self.plainTextEdit.unfoldAll())
             ],
         )
         QtWidgets.QShortcut(QtGui.QKeySequence("Ctrl+Shift+P"), MainWindow, activated=self.show_command_palette)
