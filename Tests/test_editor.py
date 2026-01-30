@@ -100,9 +100,9 @@ def test_hover_call(editor:Editor, qtbot):
 
     assert editor.Lsp.send_request.called
 
-# def test_format_code(editor:Editor):
-#     editor.text_edit.setPlainText("int main(){int x=2; int y=2;}")
+def test_format_code(editor:Editor):
+    editor.text_edit.setPlainText("int main(){int x=2; int y=2;}")
 
-#     editor.format_code()
-#     print(editor.text_edit.toPlainText())
-#     assert editor.text_edit.toPlainText() == "int main() {\n  int x = 2;\n  int y = 2;\n}"
+    editor.format_code()
+    print(editor.text_edit.toPlainText())
+    assert editor.text_edit.toPlainText() == "int main() {\n  int x = 2;\n  int y = 2;\n}"

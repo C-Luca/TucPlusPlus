@@ -56,7 +56,6 @@ class FoldableRange:
         self.folded = False
 
 
-
     def fold(self, editor):
         document = editor.document()
         block = document.findBlockByNumber(self.linestart)
@@ -75,7 +74,7 @@ class FoldableRange:
         
             block = block.next()
 
-
+        self.folded = True
         document.markContentsDirty(
             document.findBlockByNumber(self.linestart).position(),
             document.characterCount())
@@ -95,7 +94,7 @@ class FoldableRange:
                 block.setVisible(True)
 
             block = block.next()
-
+        self.folded = False
         document.markContentsDirty(
             document.findBlockByNumber(self.linestart).position(),
             document.characterCount()
@@ -104,10 +103,9 @@ class FoldableRange:
     def toggleFold(self, editor):
         if self.folded == False:
             self.fold(editor)
-            self.folded = True
         else:
             self.unfold(editor)
-            self.folded = False
+            
 
         
 
@@ -330,16 +328,24 @@ class TextEditor(QPlainTextEdit):
         
         for _ in range(line - 1):
             if not cursor.movePosition(cursor.Down):
-                break  
+                break
         
-        cursor.movePosition(cursor.Right, cursor.MoveMode.MoveAnchor, column - 1)
+        cursor.movePosition(cursor.Right, cursor.MoveAnchor, column - 1)
         
         self.setTextCursor(cursor)
         
-        block = cursor.block()
-        block_number = block.blockNumber()
-        scrollbar = self.verticalScrollBar()
-        scrollbar.setValue(block_number)
+
+        block = cursor.block()  
+
+        if not block.isVisible():
+            for foldableRange in self.allFolds:
+                if block.position() <= foldableRange.endcursor.block().position() and block.position() >= foldableRange.startcursor.block().position():
+                    if foldableRange.folded == True:
+                        foldableRange.unfold(self)
+
+        self.ensureCursorVisible()
+        
+
 
     def add_fold(self, linestart, lineend):
         if lineend - linestart >= 1:
@@ -984,6 +990,15 @@ class Editor(QWidget):
         self.cleanup()
         super().closeEvent(event)
       
+    def foldAll(self):
+        for foldableRange in self.text_edit.allFolds:
+            if foldableRange.folded == False:
+                foldableRange.fold(self.text_edit)
+    def unfoldAll(self):
+        for foldableRange in self.text_edit.allFolds:
+            if foldableRange.folded == True:
+                foldableRange.unfold(self.text_edit)
+
 class Completion_Popup(QListWidget):
     def __init__(self, parent=None):
 

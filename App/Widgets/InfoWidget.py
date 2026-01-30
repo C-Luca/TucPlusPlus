@@ -85,6 +85,7 @@ class SymbolTree(QTreeWidget):
         data = item.data(0, Qt.UserRole)
         line = data.get("line")
         column = data.get("column")
+        print(f"Moving to {line} and {column}")
         if line != "" and column != "":
             self.editor.text_edit.move_cursor_to(line+1, column)
 
