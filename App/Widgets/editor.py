@@ -1,5 +1,5 @@
-from PyQt5.QtWidgets import  QApplication, QPlainTextEdit, QWidget, QVBoxLayout, QListWidget, QToolTip, QShortcut, QSplitter, QSizePolicy
-from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QEvent
+from PyQt5.QtWidgets import  QApplication, QPlainTextEdit, QWidget, QVBoxLayout, QListWidget, QToolTip, QShortcut, QSplitter, QSizePolicy, QTabWidget, QLabel, QToolButton, QHBoxLayout
+from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QEvent, QThread, QObject
 from PyQt5.QtGui import QTextCursor
 from PyQt5.QtGui import QKeySequence
 import os, sys, subprocess
@@ -11,9 +11,45 @@ from Utils.Styles.Utils import EDITOR_STYLE,COMPLETION_POPUP_STYLE, EDITOR_FONT_
 from App.Widgets.LineNumberWidget import LineNumberWidget
 from Highlighter.theme import ThemeManager
 from App.Widgets.InfoWidget import SymbolTree, VerticalCollapsibleWidget
+from App.Widgets.AiChatWidget import ChatWidget
+from App.Widgets.ProblemsWidget import ProblemsWidget, Problem
 
+# Note: FormatWorker, CompletionPopup, and EditorUtils have been extracted to:
+# - App.Helpers.CodeFormatter.FormatWorker
+# - App.Widgets.CompletionPopup.CompletionPopup
+# - App.Helpers.EditorUtils.EditorUtils
+# The classes below are kept for backward compatibility.
 
 Log = logger.Logger("lsp.log")
+
+
+class _FormatWorker(QObject):
+    finished = pyqtSignal(str, int, int)  # (formatted_code, cursor_pos, version)
+    failed = pyqtSignal(str)
+
+    def __init__(self, clang_format_path: str, code: str, cursor_pos: int, version: int):
+        super().__init__()
+        self._clang_format_path = clang_format_path
+        self._code = code
+        self._cursor_pos = cursor_pos
+        self._version = version
+
+    def run(self):
+        try:
+            proc = subprocess.run(
+                [self._clang_format_path],
+                input=self._code.encode("utf-8"),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                check=True,
+                timeout=30,
+            )
+            formatted_code = proc.stdout.decode("utf-8")
+            self.finished.emit(formatted_code, self._cursor_pos, self._version)
+        except subprocess.TimeoutExpired as e:
+            self.failed.emit(f"Formatting timed out after 30 seconds: {e}")
+        except Exception as e:
+            self.failed.emit(str(e))
 
 class TextEditor(QPlainTextEdit):
     
@@ -157,14 +193,22 @@ class Editor(QWidget):
     cursorPositionChanged = pyqtSignal(int, int)  # line, column
     selectionChanged = pyqtSignal(int)  # character count
 
-    def __init__(self, text_edit = None):
+    def __init__(self, text_edit = None, ui=None):
         super().__init__()
         self.setObjectName("plainTextEdit")
         self.setStyleSheet("border: none; background: #344955;")
 
         self.current_file_name = None
         self.current_file_path = None
+        # Optional reference to the main UI (used for Assistant embedding).
+        self.ui = ui
         self.text_edit = text_edit if text_edit else TextEditor()
+
+        # Problems + inline errors
+        self._lsp_problems = []
+        self._build_problems = []
+        self._lsp_errors_for_squiggles = []
+        self._build_errors_for_squiggles = []
 
         self.text_edit.setCursorWidth(0)  # Elimină linia de cursor
         
@@ -178,6 +222,11 @@ class Editor(QWidget):
         self.setup_completions()
         self.setup_hover()
         self.set_highlighter()
+        
+        # Background formatting state (clang-format can be slow on big files)
+        self._format_thread = None
+        self._format_worker = None
+        self._format_version = 0
         
         
         # Connect text editor signals to editor signals
@@ -230,22 +279,164 @@ class Editor(QWidget):
 
     def setup_line_numbers(self):
         self.line_number_widget = LineNumberWidget(self.text_edit)
+        # Right panel: tabbed identity (Assistant / Problems / Outline)
+        self.right_panel_tabs = QTabWidget()
+        self.right_panel_tabs.setObjectName("right_panel_tabs")
+        self.right_panel_tabs.setDocumentMode(True)
+        self.right_panel_tabs.setTabsClosable(False)
+        self.right_panel_tabs.setMovable(False)
+        self.right_panel_tabs.setStyleSheet("""
+            QTabWidget::pane { border: none; background: #23272b; }
+            QTabBar::tab { padding: 8px 12px; color: #b7c0cc; background: #23272b; }
+            QTabBar::tab:selected { color: #ffffff; background: #2d323b; }
+        """)
 
-        self.symbol_tree = SymbolTree(self)
-        self.side_panel = VerticalCollapsibleWidget(
-            content_widget=self.symbol_tree,
-            editor=self
-        )
+        def _empty_state(text: str) -> QWidget:
+            w = QWidget()
+            l = QVBoxLayout(w)
+            l.setContentsMargins(16, 16, 16, 16)
+            l.setSpacing(8)
+            label = QLabel(text)
+            label.setWordWrap(True)
+            label.setStyleSheet("color: #a9b4c0;")
+            l.addWidget(label)
+            l.addStretch()
+            return w
+
+        # Assistant tab
+        if self.ui is not None:
+            assistant_container = QWidget()
+            assistant_layout = QVBoxLayout(assistant_container)
+            assistant_layout.setContentsMargins(0, 0, 0, 0)
+            assistant_layout.setSpacing(0)
+            assistant_hint = QLabel("Type a question or paste code.")
+            assistant_hint.setStyleSheet("color: #a9b4c0; padding: 8px 12px;")
+            assistant_layout.addWidget(assistant_hint)
+            self.assistant_widget = ChatWidget(self.ui)
+            assistant_layout.addWidget(self.assistant_widget)
+        else:
+            self.assistant_widget = None
+            assistant_container = _empty_state("Assistant is available when a project UI is attached.")
+
+        # Problems tab
+        self.problems_widget = ProblemsWidget(ui=self.ui)
+
+        # Outline tab (SymbolTree)
+        self.outline_tree = SymbolTree(self)
+        outline_container = QWidget()
+        outline_layout = QVBoxLayout(outline_container)
+        outline_layout.setContentsMargins(0, 0, 0, 0)
+        outline_layout.setSpacing(0)
+
+        # Outline header (refresh like the old panel)
+        outline_header = QWidget()
+        outline_header_layout = QHBoxLayout(outline_header)
+        outline_header_layout.setContentsMargins(8, 6, 8, 6)
+        outline_header_layout.setSpacing(8)
+        outline_refresh_btn = QToolButton()
+        outline_refresh_btn.setText("↻")
+        outline_refresh_btn.setToolTip("Refresh symbols")
+        outline_refresh_btn.setStyleSheet("QToolButton { color: #a9b4c0; padding: 2px 6px; } QToolButton:hover { background: #2d323b; }")
+        outline_refresh_btn.clicked.connect(self.get_document_symbol_request)
+        outline_header_layout.addStretch()
+        outline_header_layout.addWidget(outline_refresh_btn)
+
+        outline_layout.addWidget(outline_header)
+        self.outline_empty_label = QLabel("Open a file to see symbols.")
+        self.outline_empty_label.setStyleSheet("color: #a9b4c0; padding: 8px 12px;")
+        outline_layout.addWidget(self.outline_empty_label)
+        outline_layout.addWidget(self.outline_tree)
+
+        self.right_panel_tabs.addTab(assistant_container, "Assistant")
+        self.right_panel_tabs.addTab(self.problems_widget, "Problems")
+        self.right_panel_tabs.addTab(outline_container, "Outline")
 
         self.line_number_widget.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
         self.text_edit.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.side_panel.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
+        self.right_panel_tabs.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
 
         self.editor_splitter.addWidget(self.line_number_widget)
         self.editor_splitter.addWidget(self.text_edit)
-        self.editor_splitter.addWidget(self.side_panel)
+        self.editor_splitter.addWidget(self.right_panel_tabs)
 
-        self.editor_splitter.setSizes([50, 800, 20])  
+        # Default: maximize editor width; collapse right panel until opened.
+        self.editor_splitter.setSizes([50, 900, 0])
+
+        # Update outline empty state on tab focus.
+        self.right_panel_tabs.currentChanged.connect(self._update_outline_empty_state)
+        self._update_outline_empty_state()
+
+    def _update_outline_empty_state(self):
+        try:
+            has_items = self.outline_tree.topLevelItemCount() > 0
+            self.outline_empty_label.setVisible(not has_items)
+        except Exception:
+            pass
+
+    def open_right_panel(self, tab_name: str = "Assistant"):
+        """Expand and focus the right panel."""
+        if not hasattr(self, "right_panel_tabs") or self.right_panel_tabs is None:
+            return
+        # Select tab
+        for i in range(self.right_panel_tabs.count()):
+            if self.right_panel_tabs.tabText(i).lower() == (tab_name or "").lower():
+                self.right_panel_tabs.setCurrentIndex(i)
+                break
+        # Expand splitter size
+        try:
+            sizes = self.editor_splitter.sizes()
+            total = sum(sizes) if sum(sizes) > 0 else 1200
+            right = 340
+            left = sizes[0] if len(sizes) > 0 else 50
+            mid = max(300, total - left - right)
+            self.editor_splitter.setSizes([left, mid, right])
+        except Exception:
+            pass
+
+    def collapse_right_panel(self):
+        """Collapse the right panel."""
+        if not hasattr(self, "right_panel_tabs") or self.right_panel_tabs is None:
+            return
+        try:
+            sizes = self.editor_splitter.sizes()
+            left = sizes[0] if len(sizes) > 0 else 50
+            mid = sum(sizes) - left
+            self.editor_splitter.setSizes([left, max(300, mid), 0])
+        except Exception:
+            pass
+
+    # Problems + inline errors API (called by CodeRunner and LSP)
+    def set_problems(self, problems, source: str):
+        if source == "lsp":
+            self._lsp_problems = problems or []
+        elif source == "build":
+            self._build_problems = problems or []
+        else:
+            # unknown source, treat as build
+            self._build_problems = problems or []
+
+        merged = (self._build_problems or []) + (self._lsp_problems or [])
+        try:
+            if self.problems_widget is not None:
+                self.problems_widget.set_problems(merged)
+        except Exception:
+            pass
+
+    def set_lsp_errors(self, errors_for_squiggles):
+        self._lsp_errors_for_squiggles = errors_for_squiggles or []
+        self._apply_merged_squiggles()
+
+    def set_build_errors(self, errors_for_squiggles):
+        self._build_errors_for_squiggles = errors_for_squiggles or []
+        self._apply_merged_squiggles()
+
+    def _apply_merged_squiggles(self):
+        try:
+            merged = (self._lsp_errors_for_squiggles or []) + (self._build_errors_for_squiggles or [])
+            self.highlighter.errors = merged
+            self.highlighter.rehighlight()
+        except Exception:
+            pass
 
     def show_hover(self):
 
@@ -287,6 +478,10 @@ class Editor(QWidget):
 
     def eventFilter(self, source, event):
         if source == self.text_edit.viewport() :
+            # Hide completion popup on mouse navigation/scroll.
+            if event.type() in (QEvent.MouseButtonPress, QEvent.MouseButtonDblClick, QEvent.Wheel):
+                if hasattr(self, "completion_popup") and self.completion_popup and self.completion_popup.isVisible():
+                    self.completion_popup.hide()
             if event.type() == QEvent.HoverMove:
                 if not self.isActiveWindow():
                     QToolTip.hideText()
@@ -309,6 +504,8 @@ class Editor(QWidget):
         elif event.type() == event.WindowDeactivate:
             QToolTip.hideText()
             self.hover_timer.stop()
+            if hasattr(self, "completion_popup") and self.completion_popup and self.completion_popup.isVisible():
+                self.completion_popup.hide()
         elif event.type() == event.WindowActivate:
             self.hover_timer.start(1000)
         return super().eventFilter(source, event)
@@ -337,6 +534,16 @@ class Editor(QWidget):
                     self.completion_popup.setCurrentRow(self.completion_popup.currentRow() - 1)
                 return
             elif event.key() == Qt.Key_Space:
+                self.completion_popup.hide()
+            elif event.key() in (
+                Qt.Key_Left,
+                Qt.Key_Right,
+                Qt.Key_Home,
+                Qt.Key_End,
+                Qt.Key_PageUp,
+                Qt.Key_PageDown,
+            ):
+                # If the user is navigating the caret, close the popup (prevents "stuck" suggestions).
                 self.completion_popup.hide()
         else:
             if event.key() == Qt.Key_Tab:
@@ -423,43 +630,71 @@ class Editor(QWidget):
         self.Lsp.shutdown()
         self.setup_lsp()
 
-        # self.text_edit.setStyleSheet(style.EDITOR_STYLE)
-        # font = self.text_edit.font()
-        # font.setPointSize(style.EDITOR_FONT_SIZE)
-        # self.text_edit.setFont(font)
-
         self.text_edit.ignore_text_changed = False
-    
         self.text_edit.apply_style()
         
         # Emit initial cursor position
         self.text_edit.emit_cursor_position()
 
+        # Ensure the Editor container is visible (may have been hidden when all tabs were closed)
+        self.show()
+
     def format_code(self):
+        # Run clang-format in a background thread so the UI doesn't freeze.
+        if self._format_thread is not None:
+            return
+
         code = self.text_edit.toPlainText()
         clang_format_path = "./mingw64/bin/clang-format.exe"
+        if not os.path.exists(clang_format_path):
+            print("Formatting failed: clang-format not found at", clang_format_path)
+            return
 
-        # import shutil
-        # clang_format_path = shutil.which("clang-format")
+        self._format_version += 1
+        version = self._format_version
+        cursor_pos = self.text_edit.textCursor().position()
 
-        # if not clang_format_path:
-            # print("clang-format not installed")
-            # return
+        thread = QThread()
+        worker = _FormatWorker(clang_format_path, code, cursor_pos, version)
+        worker.moveToThread(thread)
 
+        thread.started.connect(worker.run)
+        worker.finished.connect(self._on_format_finished)
+        worker.failed.connect(self._on_format_failed)
 
-        try:
-            # Run clang-format as a subprocess
-            proc = subprocess.run(
-                [clang_format_path],
-                input=code.encode("utf-8"),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                check=True
-            )
-            formatted_code = proc.stdout.decode("utf-8")
-            self.text_edit.setPlainText(formatted_code)
-        except Exception as e:
-            print("Formatting failed:", e)       
+        # Cleanup
+        worker.finished.connect(thread.quit)
+        worker.failed.connect(thread.quit)
+        worker.finished.connect(worker.deleteLater)
+        worker.failed.connect(worker.deleteLater)
+        thread.finished.connect(thread.deleteLater)
+        # Ensure references are cleared even if worker callbacks don't fire
+        thread.finished.connect(self._on_format_thread_finished)
+
+        self._format_thread = thread
+        self._format_worker = worker
+        thread.start()
+
+    def _on_format_finished(self, formatted_code: str, cursor_pos: int, version: int):
+        self._format_thread = None
+        self._format_worker = None
+        if version != self._format_version:
+            return
+
+        cursor = self.text_edit.textCursor()
+        self.text_edit.setPlainText(formatted_code)
+        cursor.setPosition(min(cursor_pos, len(formatted_code)))
+        self.text_edit.setTextCursor(cursor)
+
+    def _on_format_failed(self, error: str):
+        self._format_thread = None
+        self._format_worker = None
+        print("Formatting failed:", error)
+
+    def _on_format_thread_finished(self):
+        """Cleanup format thread references when thread finishes (fallback if worker callbacks don't run)."""
+        self._format_thread = None
+        self._format_worker = None
            
     def insert_multiple_line_comment(self):
         cursor = self.text_edit.textCursor()
@@ -564,6 +799,22 @@ class Editor(QWidget):
             except Exception:
                 pass
             self.Lsp = None
+
+        # Cancel any in-progress format thread
+        # Note: The format worker uses subprocess.run() with a 30s timeout,
+        # so we need to wait at least that long for a clean shutdown
+        if self._format_thread is not None:
+            try:
+                self._format_thread.quit()
+                # Wait up to 30 seconds to match the subprocess.run() timeout in _FormatWorker
+                if not self._format_thread.wait(30000):
+                    # Thread didn't finish in time - it may still be running
+                    # but we've done our best to wait for it
+                    pass
+            except Exception:
+                pass
+            self._format_thread = None
+            self._format_worker = None
 
         if self.text_edit:
             try:

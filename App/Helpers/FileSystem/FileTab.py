@@ -12,6 +12,12 @@ from App.Widgets.PdfViewer import PdfViewerWidget
 class File_Tab_Bar(QTabBar):
     tabClicked = pyqtSignal(int)
 
+    # Styles for selected vs unselected tabs
+    TAB_STYLE_SELECTED = "background: #4a5568; border-radius: 16px; border: 3px solid #78A083;"
+    TAB_STYLE_UNSELECTED = "background: #31395a; border-radius: 16px; border: 3px solid #5a6577;"
+    LABEL_STYLE_SELECTED = "color: #ffffff; font-size: 22px; font-weight: 600; padding: 4px 0;"
+    LABEL_STYLE_UNSELECTED = "color: #a0aec0; font-size: 22px; font-weight: 600; padding: 4px 0;"
+
     def __init__(self, parent=None, ui = None):
         super(File_Tab_Bar, self).__init__(parent)
         self.ui = ui
@@ -35,7 +41,20 @@ class File_Tab_Bar(QTabBar):
         self.saved_content = {}
         self.tab_metadata = {}
 
-        self.add_new_tab(self.default_file_name, None)
+        # In Beginner mode we start with the Welcome screen (no noisy Untitled tab).
+        start_with_untitled = True
+        try:
+            # Prefer persisted setting; default is Beginner mode = True.
+            from PyQt5.QtCore import QSettings
+            settings = QSettings("Tuc", "CppIDE")
+            is_beginner = settings.value("ui_beginner_mode", True, type=bool)
+            if is_beginner:
+                start_with_untitled = False
+        except Exception:
+            pass
+
+        if start_with_untitled:
+            self.add_new_tab(self.default_file_name, None)
 
     def reconnect_close_buttons(self):
         for i in range(self.count()):
@@ -51,6 +70,25 @@ class File_Tab_Bar(QTabBar):
                             pass
                         widget.clicked.connect(lambda _, idx=i: self.close_tab(idx))
 
+    def update_tab_styles(self):
+        """Update visual styling to indicate which tab is selected."""
+        current = self.currentIndex()
+        for i in range(self.count()):
+            tab_widget = self.tabButton(i, QTabBar.LeftSide)
+            if tab_widget:
+                is_selected = (i == current)
+                tab_widget.setStyleSheet(
+                    self.TAB_STYLE_SELECTED if is_selected else self.TAB_STYLE_UNSELECTED
+                )
+                # Also update the label color
+                if i in self.tab_labels:
+                    try:
+                        self.tab_labels[i].setStyleSheet(
+                            self.LABEL_STYLE_SELECTED if is_selected else self.LABEL_STYLE_UNSELECTED
+                        )
+                    except RuntimeError:
+                        pass
+
     def add_new_tab(self, name, file_path, saved=False, content=None, tab_type="text"):
         if tab_type == "pdf" and not file_path:
             QMessageBox.warning(self, "PDF Viewer", "Cannot open unnamed PDF file.")
@@ -62,7 +100,7 @@ class File_Tab_Bar(QTabBar):
         tab_layout.setContentsMargins(16, 0, 16, 0)
         tab_layout.setSpacing(14)
         label = QtWidgets.QLabel(name)
-        label.setStyleSheet("color: #aee9d1; font-size: 22px; font-weight: 600; padding: 4px 0;")
+        label.setStyleSheet(self.LABEL_STYLE_UNSELECTED)  # Will be updated by update_tab_styles()
         close_btn = QtWidgets.QPushButton("✕")
         close_btn.setFixedSize(32, 32)
         close_btn.setCursor(Qt.PointingHandCursor)
@@ -85,7 +123,7 @@ class File_Tab_Bar(QTabBar):
         tab_layout.addWidget(label)
         tab_layout.addWidget(close_btn)
         tab_layout.addStretch(0)
-        tab_widget.setStyleSheet("background: #31395a; border-radius: 16px; border: 3px solid #aee9d1;")
+        tab_widget.setStyleSheet(self.TAB_STYLE_UNSELECTED)  # Will be updated by update_tab_styles()
         self.addTab("")
         self.setTabButton(index, QTabBar.LeftSide, tab_widget)
         self.opened_files.append(file_path)
@@ -135,6 +173,7 @@ class File_Tab_Bar(QTabBar):
         self.tab_labels[index] = label
         self.update_tab_saved_indicator(index)
         self.reconnect_close_buttons()
+        self.update_tab_styles()
 
     def update_tab_saved_indicator(self, index):
         if not hasattr(self, 'tab_labels') or index not in self.tab_labels:
@@ -279,6 +318,7 @@ class File_Tab_Bar(QTabBar):
             if index in self.tab_widgets:
                 self.ui.show_document_widget(self.tab_widgets[index])
             self.setCurrentIndex(index)
+            self.update_tab_styles()
             return
         if index in self.editors:
             self.ui.show_editor_host()
@@ -293,6 +333,8 @@ class File_Tab_Bar(QTabBar):
                 self.ui.update_status_bar_for_file(file_path, content)
             if hasattr(self.ui, 'reconnect_status_bar_signals'):
                 self.ui.reconnect_status_bar_signals()
+        # Update visual indication of selected tab
+        self.update_tab_styles()
 
     def mousePressEvent(self, event):
         super().mousePressEvent(event)
