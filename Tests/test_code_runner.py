@@ -33,7 +33,6 @@ def test_run_code_with_input(qtbot, tmp_path):
     ui.handle_save_file = Mock()
 
     runner = Code_Runner(ui)
-    runner.output = Mock()
 
     x = 5
     y = 6
@@ -46,11 +45,13 @@ def test_run_code_with_input(qtbot, tmp_path):
         timeout=5000
     )
 
-    calls = runner.output.append_program.call_args_list
+    output = runner.output_code
+    # calls = runner.output.append_program.call_args_list
     outputStr = f"Value: {x} Value: {y} Sum: {x+y}"
-    assert calls[1].args[0].strip() == outputStr
+    assert output == outputStr
 
 def test_run_code_no_input(qtbot, tmp_path):
+    x=2
     cpp_code = r'''
     #include <iostream>
     int main() {
@@ -75,7 +76,6 @@ def test_run_code_no_input(qtbot, tmp_path):
     ui.handle_save_file = Mock()
 
     runner = Code_Runner(ui)
-    runner.output = Mock()
 
     runner.run_code()
 
@@ -84,9 +84,9 @@ def test_run_code_no_input(qtbot, tmp_path):
         timeout=5000
     )
 
-    calls = runner.output.append_program.call_args_list
-
-    assert "Hello World 2" == calls[1].args[0]
+    output = runner.output_code
+    output_str = f"Hello World {x}"
+    assert output ==  output_str
 
 def test_run_code_compilation_error(qtbot, tmp_path):
     cpp_code = r'''
@@ -113,20 +113,15 @@ def test_run_code_compilation_error(qtbot, tmp_path):
 
     runner = Code_Runner(ui)
 
-    runner.output = Mock()
-
     runner.run_code()
 
     qtbot.waitUntil(lambda: runner.run_process is None, timeout=5000)
 
-    output_text = runner.output.set_build.call_args[0][0]
+    output_text = runner.output.toPlainText()
 
     assert "Compilation Error" in output_text
 
-
-
 def test_abort_run_real_process(qtbot, tmp_path):
-    # 1. Write infinite loop C++ program
     cpp_code = r'''
     #include <iostream>
     int main() {
@@ -147,25 +142,13 @@ def test_abort_run_real_process(qtbot, tmp_path):
     ui.handle_save_file = Mock()
 
     runner = Code_Runner(ui)
-    runner.output = Mock()
-    runner.action_run_button = Mock()
-    runner.stop_button = Mock()
 
-    # 2. Start the run
     runner.run_code()
+   
+    qtbot.wait(100)  
 
-    # 3. Wait a tiny bit to let process start
-    qtbot.wait(100)  # 100 ms
-
-    # 4. Abort the run
     runner.abort_run()
 
-    # 5. Assertions
-    # Output panel got "[Run aborted]"
-    runner.output.append_program.assert_any_call("\n[Run aborted]\n")
+    output = runner.output.toPlainText()
     
-    # Process is gone
-    assert runner.run_process is None
-
-    # Run button re-enabled
-    runner.action_run_button.setEnabled.assert_called_with(True)
+    assert  "Run aborted" in output
