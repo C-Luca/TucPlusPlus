@@ -62,21 +62,22 @@ QMenu::item:selected {{
 }}
 """
 
-# Shortcut bar button style
+# Shortcut bar button style (toolbar icon buttons)
 NUMBER_BAR_BUTTON_STYLE = f"""
-QPushButton#shortcutButton {{
-    background-color: {Colors.PRIMARY} !important;
+QPushButton {{
+    background-color: {Colors.PRIMARY};
     color: {Colors.ACCENT};
     border: none;
     border-radius: 8px;
-    padding: 6px 0px;
+    padding: 8px;
     font-size: 16px;
-    min-width: 120px;
-    min-height: 36px;
-    margin: 2px 0px;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 2px 4px;
+    icon-size: 24px 24px;
 }}
-QPushButton#shortcutButton:hover, QPushButton#shortcutButton:checked {{
-    background-color: {Colors.ACCENT} !important;
+QPushButton:hover, QPushButton:checked {{
+    background-color: {Colors.ACCENT};
     color: {Colors.PRIMARY};
 }}
 """

@@ -3,8 +3,8 @@ from PyQt5.QtGui import QTextCursor
 from unittest.mock import MagicMock
 
 from App.Widgets.editor import Editor
-
-
+from PyQt5.QtWidgets import QApplication
+import time
 
 @pytest.fixture
 def editor(qtbot):
@@ -104,5 +104,10 @@ def test_format_code(editor:Editor):
     editor.text_edit.setPlainText("int main(){int x=2; int y=2;}")
 
     editor.format_code()
+
+    while editor._format_thread.isRunning():
+        QApplication.processEvents()
+        time.sleep(0.01)
+
     print(editor.text_edit.toPlainText())
     assert editor.text_edit.toPlainText() == "int main() {\n  int x = 2;\n  int y = 2;\n}"

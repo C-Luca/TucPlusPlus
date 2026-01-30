@@ -840,8 +840,8 @@ class Editor(QWidget):
         thread.start()
 
     def _on_format_finished(self, formatted_code: str, cursor_pos: int, version: int):
-        self._format_thread = None
-        self._format_worker = None
+        # Don't clear thread references here - let _on_format_thread_finished handle it
+        # to avoid "QThread: Destroyed while thread is still running" error
         if version != self._format_version:
             return
 
@@ -851,12 +851,11 @@ class Editor(QWidget):
         self.text_edit.setTextCursor(cursor)
 
     def _on_format_failed(self, error: str):
-        self._format_thread = None
-        self._format_worker = None
+        # Don't clear thread references here - let _on_format_thread_finished handle it
         print("Formatting failed:", error)
 
     def _on_format_thread_finished(self):
-        """Cleanup format thread references when thread finishes (fallback if worker callbacks don't run)."""
+        """Cleanup format thread references only after thread has fully stopped."""
         self._format_thread = None
         self._format_worker = None
            
