@@ -3,7 +3,7 @@ import os
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
                              QPushButton, QFrame, QFileDialog, QMessageBox,
-                             QGridLayout, QSpacerItem, QSizePolicy)
+                             QGridLayout, QSpacerItem, QSizePolicy, QScrollArea)
 from PyQt5.QtGui import QFont, QPainter, QColor
 
 
@@ -119,21 +119,36 @@ class WelcomeWidget(QWidget):
     
     def _setup_ui(self):
         """Set up the welcome screen UI."""
-        main_layout = QHBoxLayout(self)
+        main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
         
-        # Add left stretch for centering
-        main_layout.addStretch(1)
+        # Scroll area for small screens
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameShape(QFrame.NoFrame)
+        scroll_area.setStyleSheet(f"QScrollArea {{ background: {self.COLORS['bg']}; border: none; }}")
         
-        # Center container with fixed max width
+        # Scroll content widget
+        scroll_content = QWidget()
+        scroll_content.setStyleSheet("background: transparent;")
+        scroll_layout = QHBoxLayout(scroll_content)
+        scroll_layout.setContentsMargins(0, 0, 0, 0)
+        scroll_layout.setSpacing(0)
+        
+        # Add left stretch for centering
+        scroll_layout.addStretch(1)
+        
+        # Center container with responsive width
         center_widget = QWidget()
         center_widget.setStyleSheet("background: transparent;")
         center_widget.setMaximumWidth(900)
-        center_widget.setMinimumWidth(700)
+        # Removed fixed minimum width - now adapts to available space
+        center_widget.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
         center_layout = QVBoxLayout(center_widget)
-        center_layout.setContentsMargins(40, 60, 40, 60)
-        center_layout.setSpacing(45)
+        # Responsive margins - smaller on narrow screens
+        center_layout.setContentsMargins(20, 40, 20, 40)
+        center_layout.setSpacing(35)
         
         # Header section
         header = self._create_header()
@@ -154,20 +169,23 @@ class WelcomeWidget(QWidget):
         footer = self._create_footer()
         center_layout.addLayout(footer)
         
-        main_layout.addWidget(center_widget)
+        scroll_layout.addWidget(center_widget)
         
         # Add right stretch for centering
-        main_layout.addStretch(1)
+        scroll_layout.addStretch(1)
+        
+        scroll_area.setWidget(scroll_content)
+        main_layout.addWidget(scroll_area)
     
     def _create_header(self):
         """Create the header with logo and title."""
         layout = QVBoxLayout()
-        layout.setSpacing(16)
+        layout.setSpacing(12)
         
         # Logo/Icon (using text emoji as placeholder)
         logo = QLabel("⚡")
         logo.setStyleSheet(f"""
-            font-size: 56px;
+            font-size: 48px;
             color: {self.COLORS['accent']};
         """)
         
@@ -175,18 +193,20 @@ class WelcomeWidget(QWidget):
         title = QLabel("Welcome to TuC++")
         title.setStyleSheet(f"""
             color: {self.COLORS['text_primary']};
-            font-size: 42px;
+            font-size: 36px;
             font-weight: 700;
             letter-spacing: -0.5px;
         """)
+        title.setWordWrap(True)
         
         # Subtitle
         subtitle = QLabel("A modern C++ IDE for learning and development")
         subtitle.setStyleSheet(f"""
             color: {self.COLORS['text_secondary']};
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 400;
         """)
+        subtitle.setWordWrap(True)
         
         layout.addWidget(logo)
         layout.addWidget(title)
@@ -210,9 +230,9 @@ class WelcomeWidget(QWidget):
         """)
         layout.addWidget(section_title)
         
-        # Buttons row
-        buttons_layout = QHBoxLayout()
-        buttons_layout.setSpacing(20)
+        # Buttons in a responsive grid (wraps on narrow screens)
+        buttons_layout = QGridLayout()
+        buttons_layout.setSpacing(16)
         
         # New File button
         btn_new = self._create_action_button(
@@ -235,10 +255,15 @@ class WelcomeWidget(QWidget):
         )
         btn_sample.clicked.connect(lambda: self._open_template(HELLO_WORLD, run_after=True))
         
-        buttons_layout.addWidget(btn_new)
-        buttons_layout.addWidget(btn_open)
-        buttons_layout.addWidget(btn_sample)
-        buttons_layout.addStretch()
+        # Add to grid - will display in a row but can wrap
+        buttons_layout.addWidget(btn_new, 0, 0)
+        buttons_layout.addWidget(btn_open, 0, 1)
+        buttons_layout.addWidget(btn_sample, 0, 2)
+        
+        # Set column stretch for responsive sizing
+        buttons_layout.setColumnStretch(0, 1)
+        buttons_layout.setColumnStretch(1, 1)
+        buttons_layout.setColumnStretch(2, 1)
         
         layout.addLayout(buttons_layout)
         
@@ -248,7 +273,10 @@ class WelcomeWidget(QWidget):
         """Create a styled action button with icon and description."""
         btn = QPushButton()
         btn.setCursor(Qt.PointingHandCursor)
-        btn.setFixedSize(220, 120)
+        # Responsive sizing - minimum size with ability to grow
+        btn.setMinimumSize(180, 110)
+        btn.setMaximumHeight(130)
+        btn.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         
         # Create internal layout
         btn_layout = QVBoxLayout(btn)
@@ -315,9 +343,9 @@ class WelcomeWidget(QWidget):
         """)
         layout.addWidget(section_title)
         
-        # Templates grid
+        # Templates grid - responsive 3 columns
         grid = QGridLayout()
-        grid.setSpacing(16)
+        grid.setSpacing(12)
         
         templates = [
             ("Hello World", "Basic output example", HELLO_WORLD, "🌍"),
@@ -333,6 +361,11 @@ class WelcomeWidget(QWidget):
             btn.clicked.connect(lambda checked, c=code: self._open_template(c))
             grid.addWidget(btn, i // 3, i % 3)
         
+        # Set column stretch for responsive sizing
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(1, 1)
+        grid.setColumnStretch(2, 1)
+        
         layout.addLayout(grid)
         
         return layout
@@ -341,8 +374,10 @@ class WelcomeWidget(QWidget):
         """Create a template button."""
         btn = QPushButton()
         btn.setCursor(Qt.PointingHandCursor)
-        btn.setFixedHeight(80)
-        btn.setMinimumWidth(240)
+        # Responsive sizing - minimum size with ability to grow
+        btn.setMinimumSize(200, 70)
+        btn.setMaximumHeight(90)
+        btn.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         
         btn_layout = QHBoxLayout(btn)
         btn_layout.setContentsMargins(18, 14, 18, 14)
@@ -408,16 +443,16 @@ class WelcomeWidget(QWidget):
     
     def _create_footer(self):
         """Create footer with tips or shortcuts."""
-        layout = QHBoxLayout()
+        layout = QVBoxLayout()
         
         tip = QLabel("💡 Tip: Press Ctrl+N to create a new file, Ctrl+O to open a folder")
         tip.setStyleSheet(f"""
             color: {self.COLORS['text_muted']};
-            font-size: 14px;
+            font-size: 13px;
         """)
+        tip.setWordWrap(True)
         
         layout.addWidget(tip)
-        layout.addStretch()
         
         return layout
 

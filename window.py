@@ -91,6 +91,30 @@ class Ui_MainWindow(QtCore.QObject):
     toolbar_button_style = TOOLBAR_BUTTON_STYLE
     toolbar_primary_button_style = TOOLBAR_PRIMARY_BUTTON_STYLE
 
+    def _calculate_main_splitter_sizes(self, total_width=None):
+        """Calculate main splitter sizes (sidebar/editor) based on available width."""
+        if total_width is None:
+            total_width = getattr(self, 'centralwidget', None)
+            total_width = total_width.width() if total_width else 1200
+        if total_width <= 0:
+            total_width = 1200  # fallback
+        # Sidebar: 22% of width, min 220px, max 380px
+        sidebar_width = max(220, min(380, int(total_width * 0.22)))
+        editor_width = total_width - sidebar_width
+        return [sidebar_width, editor_width]
+
+    def _calculate_terminal_splitter_sizes(self, total_height=None):
+        """Calculate terminal splitter sizes (content/terminal) based on available height."""
+        if total_height is None:
+            total_height = getattr(self, 'centralwidget', None)
+            total_height = total_height.height() if total_height else 800
+        if total_height <= 0:
+            total_height = 800  # fallback
+        # Terminal: 15% of height, min 80px, max 200px
+        terminal_height = max(80, min(200, int(total_height * 0.15)))
+        content_height = total_height - terminal_height
+        return [content_height, terminal_height]
+
     def setup_menu_bar(self, MainWindow):
         # Beginner mode toggle (default ON)
         self.actionBeginnerMode = QtWidgets.QAction("Beginner mode", MainWindow)
@@ -828,6 +852,7 @@ class Ui_MainWindow(QtCore.QObject):
                     .set_cursor(Qt.PointingHandCursor)\
                     .set_focus_policy(Qt.NoFocus)\
                     .set_icon(icons[i])\
+                    .set_icon_size(26)\
                     .build()
                 self.buttonLayout.addWidget(b)
                 self.buttons.append(b)
@@ -837,34 +862,34 @@ class Ui_MainWindow(QtCore.QObject):
         icons=[make_icon("shortcut.svg"), make_icon("settings.svg")]
         add_group(["1","2"], icons)
         #Settings and Shortcut 
-        self.buttonLayout.addSpacing(60)  
+        self.buttonLayout.addStretch(1)  
         # Open File, Open Folder, New File, Save File
         icons=[make_icon("openfile.svg"), make_icon("openfolder.svg"), make_icon("newfile.svg"), make_icon("savefile.svg")]
         add_group(["3", "4", "5","6"],icons)
-        self.buttonLayout.addSpacing(60)
+        self.buttonLayout.addStretch(1)
         # Undo and Redo
         icons=[make_icon("undo.svg"), make_icon("redo.svg")]
         add_group(["7", "8"],icons)
-        self.buttonLayout.addSpacing(60)
+        self.buttonLayout.addStretch(1)
         # Cut, Copy, Paste, Select All
         icons=[make_icon("cut.svg"), make_icon("copy.svg"), make_icon("paste.svg"), make_icon("selectall.svg")]
         add_group([ "9", "10", "11", "12"],icons)
-        self.buttonLayout.addSpacing(60)
+        self.buttonLayout.addStretch(1)
         # AI Chatbot
         icons=[make_icon("aichat.svg")]
         add_group(["13"],icons)
-        self.buttonLayout.addSpacing(60)
+        self.buttonLayout.addStretch(1)
         # Open Terminal, Run Code, Stop Code
         icons=[make_icon("terminal.svg"), make_icon("runcode.svg"), make_icon("stoprun.svg")]
         add_group(["14", "15","16"],icons)
-        self.buttonLayout.addSpacing(60)
+        self.buttonLayout.addStretch(1)
         icons=[make_icon("comment.svg"), make_icon("multiline.svg"), make_icon("format.svg")]
         add_group(["17", "18", "19"],icons)  # Comment, Multi-line comment, Format
-        self.buttonLayout.addSpacing(60)
+        self.buttonLayout.addStretch(1)
         # Find, Replace 
         icons=[make_icon("find.svg"), make_icon("replace.svg")]
         add_group(["20", "21"],icons)
-        self.buttonLayout.addSpacing(60)
+        self.buttonLayout.addStretch(1)
         icons=[make_icon("zoomin.svg"), make_icon("zoomout.svg")]
         add_group(["22", "23"],icons)  # Zoom In, Zoom Out
 
@@ -965,6 +990,7 @@ class Ui_MainWindow(QtCore.QObject):
         
         MainWindow.setObjectName("MainWindow")
         MainWindow.setEnabled(True)
+        MainWindow.setMinimumSize(800, 500)  # Minimum size for responsive layout
         MainWindow.setWindowFlag(QtCore.Qt.FramelessWindowHint)  # Ascunde bara nativă
         self.centralwidget = QtWidgets.QWidget(MainWindow)
         self.centralwidget.setObjectName("centralwidget")
@@ -1146,7 +1172,12 @@ class Ui_MainWindow(QtCore.QObject):
         # Remove the first widget (tree_view) from splitter and add sidebar_container
         self.splitter.insertWidget(0, self.sidebar_container)
         self.splitter.setStyleSheet(SPLITTER_STYLE)
-        self.splitter.setSizes([250, 950])
+        
+        # Set minimum widths to prevent widgets from being squished too small
+        self.sidebar_container.setMinimumWidth(180)
+        self.editor_container.setMinimumWidth(300)
+        
+        self.splitter.setSizes(self._calculate_main_splitter_sizes())
 
         self.terminal = TerminalWidget()  # Use the custom terminal class 
         self.terminal.installEventFilter(self)  # Install event filter for terminal input handling
@@ -1169,7 +1200,7 @@ class Ui_MainWindow(QtCore.QObject):
         self.terminal_splitter = QSplitter(Qt.Vertical)
         self.terminal_splitter.addWidget(self.splitter)
         self.terminal_splitter.addWidget(self.tab_widget)
-        self.terminal_splitter.setSizes([1000, 100])
+        self.terminal_splitter.setSizes(self._calculate_terminal_splitter_sizes())
         self.terminal_splitter.setStyleSheet(SPLITTER_STYLE)
 
         # Main content (editor + bottom panel) occupies the remaining space.
@@ -1232,6 +1263,10 @@ class Ui_MainWindow(QtCore.QObject):
             self.set_beginner_mode(is_beginner)
         except Exception as e:
             logging.exception("Failed to apply beginner mode setting: %s", e)
+
+        # Install event filter for responsive resize handling
+        self._main_window = MainWindow
+        MainWindow.installEventFilter(self)
 
     def show_about_dialog(self):
         QtWidgets.QMessageBox.about(self.centralwidget, "About C++ IDE",
@@ -1492,8 +1527,36 @@ class Ui_MainWindow(QtCore.QObject):
         self.actionOpenFolder.setText(_translate("MainWindow", "Open Folder"))
 
     def eventFilter(self, obj, event):
-        """Event filter for handling custom events. Currently passes through to parent."""
+        """Event filter for handling custom events including window resize."""
+        if event.type() == QtCore.QEvent.Resize and obj == self._main_window:
+            self._on_window_resize()
         return super().eventFilter(obj, event)
+
+    def _on_window_resize(self):
+        """Handle window resize to maintain responsive proportions."""
+        if not hasattr(self, 'splitter') or not hasattr(self, 'terminal_splitter'):
+            return
+        
+        # Only update if user hasn't manually adjusted (check if proportions are roughly maintained)
+        # This prevents overriding user's manual splitter adjustments
+        if hasattr(self, '_last_resize_width'):
+            current_sizes = self.splitter.sizes()
+            if sum(current_sizes) > 0:
+                current_sidebar_ratio = current_sizes[0] / sum(current_sizes)
+                # If user manually adjusted sidebar to be very different, respect that
+                if current_sidebar_ratio < 0.1 or current_sidebar_ratio > 0.4:
+                    return
+        
+        # Update splitter sizes based on new window size
+        total_width = self.centralwidget.width()
+        total_height = self.centralwidget.height()
+        
+        if total_width > 0:
+            self.splitter.setSizes(self._calculate_main_splitter_sizes(total_width))
+            self._last_resize_width = total_width
+        
+        if total_height > 0:
+            self.terminal_splitter.setSizes(self._calculate_terminal_splitter_sizes(total_height))
 
     def changeEditor(self, new_editor):
         self.plainTextEdit.hide_editor()

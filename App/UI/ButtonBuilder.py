@@ -6,7 +6,7 @@ using the builder pattern.
 """
 
 from PyQt5 import QtWidgets
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QSize
 
 
 class ButtonBuilder:
@@ -59,6 +59,13 @@ class ButtonBuilder:
     def set_icon(self, icon) -> 'ButtonBuilder':
         """Set the button icon."""
         self.component.setIcon(icon)
+        return self
+    
+    def set_icon_size(self, width: int, height: int = None) -> 'ButtonBuilder':
+        """Set the icon size for the button."""
+        if height is None:
+            height = width
+        self.component.setIconSize(QSize(width, height))
         return self
     
     def set_tooltip(self, tooltip: str) -> 'ButtonBuilder':
