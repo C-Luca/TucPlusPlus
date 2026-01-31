@@ -42,6 +42,7 @@ Compared to the intermediate deliverable, we managed to refine and complete the 
 
 For testing we planned to do 3 things:
 - unit tests for verifying the behaviour of small components ( to assure that the basic functionalities are not broken between versions - such as the SymbolTreeParser and Shortcut Manager tests ):
+  
   ```
   def test_line_column_parse():
 
@@ -72,7 +73,8 @@ For testing we planned to do 3 things:
     assert varInFunc["line"]+1 == 12
     assert varInFunc["column"]+1 == 7
   ```
-- Integration tests for verifying the behaviour between the different components of the application ( such as tests for the ai model or the editor class )
+- Integration tests for verifying the behaviour between the different components of the application ( such as tests for the ai model or the editor class ):
+  
   ```
 def test_cursor_position_changed(editor:Editor, qtbot):
     editor.text_edit.setPlainText("Hello\nWorld")
@@ -98,7 +100,8 @@ def test_selection_change(editor:Editor, qtbot):
     assert blocker.args[0] == len(testString)
 
   ```
-- Ui tests for testing the user interface itself ( hovering, completions ) such as the test for the editor
+- Ui tests for testing the user interface itself ( hovering, completions ) such as the test for the editor:
+
   ```
   def test_hover_call(editor:Editor, qtbot):
     editor.Lsp.send_request = MagicMock()
