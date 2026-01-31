@@ -40,6 +40,85 @@ Compared to the intermediate deliverable, we managed to refine and complete the 
 
 ## QA
 
+For testing we planned to do 3 things:
+- unit tests for verifying the behaviour of small components ( to assure that the basic functionalities are not broken between versions - such as the SymbolTreeParser and Shortcut Manager tests ):
+  ```
+  def test_line_column_parse():
+
+    with open(filePath, 'r') as file:
+        data = json.load(file)
+
+    parser = SymbolTreeParser(ast_json=data)
+    result = parser.parse()
+
+    classNode = result[0]
+    globalVarNode = result[1]
+    mainNode = result[2]
+
+    assert classNode["line"] + 1 == 5
+    assert classNode["column"] + 1 == 1
+
+    assert globalVarNode["line"] + 1 == 17
+    assert globalVarNode["column"] + 1 == 1
+
+    assert mainNode["line"] + 1 == 19
+    assert mainNode["column"] + 1 == 1
+
+
+    functieClasa = classNode["children"][1]
+    varInFunc = functieClasa["children"][0]
+
+
+    assert varInFunc["line"]+1 == 12
+    assert varInFunc["column"]+1 == 7
+  ```
+- Integration tests for verifying the behaviour between the different components of the application ( such as tests for the ai model or the editor class )
+```
+def test_cursor_position_changed(editor:Editor, qtbot):
+    editor.text_edit.setPlainText("Hello\nWorld")
+    editor.text_edit.move_cursor_to(2, 3)
+
+    with qtbot.waitSignal(editor.cursorPositionChanged) as blocker:
+        editor.text_edit.emit_cursor_position()
+    
+    assert blocker.args == [2,3]
+
+def test_selection_change(editor:Editor, qtbot):
+    testString = "HelloWorld"
+    editor.text_edit.setPlainText(testString)
+    
+    cursor = editor.text_edit.textCursor()
+    cursor.setPosition(0)
+    cursor.setPosition(len(testString), QTextCursor.MoveMode.KeepAnchor)
+    editor.text_edit.setTextCursor(cursor)
+
+    with qtbot.waitSignal(editor.selectionChanged) as blocker:
+        editor.text_edit.emit_selection_info()
+    
+    assert blocker.args[0] == len(testString)
+
+```
+- Ui tests for testing the user interface itself ( hovering, completions ) such as the test for the editor
+  ```
+  def test_hover_call(editor:Editor, qtbot):
+    editor.Lsp.send_request = MagicMock()
+
+    editor.text_edit.setPlainText("int x;")
+    
+    cursor = editor.text_edit.textCursor()
+
+    block = editor.text_edit.document().findBlockByNumber(0)
+    cursor.setPosition(block.position()+4);
+
+    rectangle = editor.text_edit.cursorRect(cursor)
+
+    editor.last_hover = rectangle.center()
+
+    editor.show_hover()
+
+    assert editor.Lsp.send_request.called
+  ```
+After a coverage report, we've managed to write tests for 65% of the application.
 ## Security Analysis
 
 Since our project is built to be mainly offline (as it is an app where most of the files reside locally), almost all vulnerabilities are mitigated. The only possible threat would be constituted by the interactions with the LSP server and the AI Chatbot, by introducing malicious commands. The first one is being dealt with through checking that the message recieved corresponds to a predeterminted structure.
