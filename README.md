@@ -8,7 +8,16 @@ The app was designed and developed by:
 - Szocs Luca
 
 ### Product Vision
+
 For beginner programmers excited to learn how to code, who need a reliable and, most importantly, easy-to-use software without going through unnecessary steps, TuC++ is a coding IDE that values a user-friendly interface, accessibility for everyone, and customizability. Unlike most modern IDEs, which can be overwhelming and packed with features beginners won’t realistically use, our product aims to deliver a fun and intuitive coding experience for those at the start of their journey.
+
+## Scenarios 
+
+- A developer opens the app and writes code and after running, they realise the program might never stop. Upon seeing this, they press the "Abort Run" button and the program stops.
+- While writing lengthy code, the user wishes to be able to see all fields of a class, comfortably, without having to always scroll up and down or change between windows. They click the refresh button on the Information Widget, positioned on the right tab, which extracts the structure of the code and presents in an readable way.
+- While writing erroneous code, the red squiggles appear below the corresponding lines. Upon hovering on them, a pop-up with information regarding the compilatioon error appears.
+- The programmer doesn't know how to solve a problemm so they open the AI Chatbot on the right, allowing them to talk freely with the a dedicated model, which can help them solve their problem and even insert code directly in the file.
+- Upon entering the application, the devlopper opens a folder which corresponds to a initialised GitHub repository. Afterwards, they change to a different branch, make the necessary changes and commit and push the code, all through the Git buttons offered in the Tools tab.
 
 ## User Stories
 
@@ -24,7 +33,6 @@ For beginner programmers excited to learn how to code, who need a reliable and, 
 | US-008 | As a user I want to be able to open PDFs in my editor. | Low | 
 | US-009 | As a user I want to be able to use basic github commands through a visual interface. | Medium | 
 | US-010 | As a user I want to save my curent window configuration so that it opens automatically when reopening the editor | Low |
-
 
 ## Architectural Description
 
@@ -61,9 +69,6 @@ Compared to the intermediate deliverable, we managed to refine and complete the 
 ## UML state diagram
 
 ![TuC++ state diagram](image-2.png)
-
-
-
 
 ## QA
 
