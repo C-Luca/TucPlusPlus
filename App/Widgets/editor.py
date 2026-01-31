@@ -537,7 +537,6 @@ class Editor(QWidget):
             pass
 
     def open_right_panel(self, tab_name: str = "Assistant"):
-        """Expand and focus the right panel."""
         if not hasattr(self, "right_panel_tabs") or self.right_panel_tabs is None:
             return
         # Select tab
@@ -557,7 +556,6 @@ class Editor(QWidget):
             pass
 
     def collapse_right_panel(self):
-        """Collapse the right panel."""
         if not hasattr(self, "right_panel_tabs") or self.right_panel_tabs is None:
             return
         try:
@@ -855,7 +853,6 @@ class Editor(QWidget):
         print("Formatting failed:", error)
 
     def _on_format_thread_finished(self):
-        """Cleanup format thread references only after thread has fully stopped."""
         self._format_thread = None
         self._format_worker = None
            
@@ -902,7 +899,6 @@ class Editor(QWidget):
         self.text_edit.setTextCursor(cursor)
         
     def comment_line_or_selection(self):
-        """Toggle comment on the current line or all selected lines."""
         cursor = self.text_edit.textCursor()
         doc = self.text_edit.document()
 

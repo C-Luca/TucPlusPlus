@@ -1,9 +1,4 @@
-"""
-Unified theme manager for the IDE.
 
-This module provides a central manager for applying themes consistently
-across UI components and the syntax highlighter.
-"""
 
 import logging
 from PyQt5.QtCore import QObject, pyqtSignal, QSettings
@@ -11,15 +6,7 @@ from .colors import Colors
 
 
 class ThemeManager(QObject):
-    """
-    Central theme manager for the IDE.
-    
-    Coordinates theme changes across UI components and syntax highlighting.
-    
-    Signals:
-        theme_changed(str): Emitted when the theme changes
-    """
-    
+
     theme_changed = pyqtSignal(str)
     
     # Available UI themes
@@ -53,13 +40,11 @@ class ThemeManager(QObject):
     }
     
     def __init__(self, parent=None):
-        """Initialize the theme manager."""
         super().__init__(parent)
         self._current_theme = 'dark'
         self._load_settings()
     
     def _load_settings(self):
-        """Load theme settings from persistent storage."""
         try:
             settings = QSettings("Tuc", "CppIDE")
             loaded_theme = settings.value("ui_theme", "dark", type=str)
@@ -82,7 +67,6 @@ class ThemeManager(QObject):
             self._current_theme = "dark"
     
     def _save_settings(self):
-        """Save theme settings to persistent storage."""
         try:
             settings = QSettings("Tuc", "CppIDE")
             settings.setValue("ui_theme", self._current_theme)
@@ -91,25 +75,17 @@ class ThemeManager(QObject):
     
     @property
     def current_theme(self) -> str:
-        """Get the current theme name."""
         return self._current_theme
     
     @property
     def current_colors(self) -> dict:
-        """Get the current theme's color dictionary."""
         return self.THEMES.get(self._current_theme, self.THEMES['dark'])['colors']
     
     def get_available_themes(self) -> list:
-        """Get list of available theme names."""
         return list(self.THEMES.keys())
     
     def set_theme(self, theme_name: str):
-        """
-        Set the current theme.
-        
-        Args:
-            theme_name: Name of the theme to apply
-        """
+
         if theme_name not in self.THEMES:
             logging.warning("Unknown theme: %s", theme_name)
             return
@@ -122,15 +98,7 @@ class ThemeManager(QObject):
         self.theme_changed.emit(theme_name)
     
     def get_color(self, color_name: str) -> str:
-        """
-        Get a color value from the current theme.
-        
-        Args:
-            color_name: Name of the color (e.g., 'background', 'accent')
-            
-        Returns:
-            Hex color string
-        """
+
         colors = self.current_colors
         return colors.get(color_name, Colors.TEXT_PRIMARY)
 
@@ -140,12 +108,7 @@ _theme_manager = None
 
 
 def get_theme_manager() -> ThemeManager:
-    """
-    Get the global theme manager instance.
-    
-    Returns:
-        The singleton ThemeManager instance
-    """
+
     global _theme_manager
     if _theme_manager is None:
         _theme_manager = ThemeManager()
@@ -153,16 +116,7 @@ def get_theme_manager() -> ThemeManager:
 
 
 def apply_theme_to_widget(widget, theme_manager: ThemeManager = None):
-    """
-    Apply the current theme to a widget.
-    
-    This is a helper function that can be used to apply consistent
-    theming to widgets that support it.
-    
-    Args:
-        widget: The widget to theme
-        theme_manager: Optional ThemeManager instance (uses global if not provided)
-    """
+
     if theme_manager is None:
         theme_manager = get_theme_manager()
     

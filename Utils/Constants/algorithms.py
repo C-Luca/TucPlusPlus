@@ -1,7 +1,3 @@
-"""
-Collection of common C++ algorithms to be inserted into the IDE.
-Each algorithm is stored as a string template.
-"""
 
 # Sorting algorithms
 BUBBLE_SORT = """// Bubble Sort Algorithm

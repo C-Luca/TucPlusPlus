@@ -7,7 +7,6 @@ from PyQt5.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 
 #in functii acum vom return path si saved state pt a le adauga in dictionar si manevra in functiile handler din window.py
 def save_as_file(editor, file_path):
-    """Save the current of the editor into a new file"""
     options = QFileDialog.Options()
     new_file_path, _ = QFileDialog.getSaveFileName(
                     None, "Save File", file_path,  "All Files (*);;Text Files (*.txt);;C++ Files (*.cpp)", 
@@ -24,7 +23,6 @@ def save_as_file(editor, file_path):
     return None, False
 
 def save_file(editor, file_path, saved, highlighter):
-    """Save current content of the editor into the existing file"""
     if file_path:  # If we have a file path, save to that file
         try:
             with open(file_path, 'w') as file:
@@ -40,7 +38,6 @@ def save_file(editor, file_path, saved, highlighter):
         return save_as_file(editor, file_path)
 
 def new_file(editor): #default face terminatia .txt pana cand salvam noi altfel
-    """Create a new file in the editor"""
     while True:
         #prompt the user to provide a file name
         file_name, ok = QInputDialog.getText(None, "New File", "Enter file name:")
@@ -57,7 +54,6 @@ def new_file(editor): #default face terminatia .txt pana cand salvam noi altfel
     return current_file_path
 
 def open_file(ui):
-    """Open an existing file in the editor"""
 
     options = QFileDialog.Options()
     file_path, _ = QFileDialog.getOpenFileName(
@@ -87,7 +83,6 @@ def open_file(ui):
 
 
 # def open_file(editor):
-#     """Open an existing file in the editor"""
 
 #     options = QFileDialog.Options()
 #     file_path, _ = QFileDialog.getOpenFileName(

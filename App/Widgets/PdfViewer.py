@@ -28,7 +28,6 @@ QWebEngineSettings = cast(Any, WebSettingsBase)
 
 
 class PdfWebEngineView(QWebEngineView):
-    """Minimal web view configured for PDF viewing."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -39,7 +38,6 @@ class PdfWebEngineView(QWebEngineView):
 
 
 class PdfViewerWidget(QtWidgets.QWidget):
-    """Simple PDF host that relies on Qt's built-in viewer controls."""
 
     def __init__(self, parent=None):
         super().__init__(parent)

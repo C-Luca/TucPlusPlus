@@ -4,11 +4,6 @@ import os
 import subprocess
 
 class GitManager(QObject):
-    """
-    Lightweight Git helper that runs git commands in the repository path.
-    By default repo_path = current working directory. The UI passes `ui` to be
-    used as parent for message boxes.
-    """
     def __init__(self, ui=None, repo_path=None):
         super().__init__()
         self.ui = ui
@@ -80,11 +75,6 @@ class GitManager(QObject):
             QMessageBox.critical(parent, "Git Error", e.stderr or str(e))
     
     def list_branches(self):
-        """
-        Return (branches_list, current_branch) by parsing `git branch` output.
-        branches_list is a list of branch names (strings). current_branch is the active one or None.
-        This is synchronous (uses subprocess) to make it simple to show a selection dialog.
-        """
         try:
             res = subprocess.run(["git", "branch", "--no-color"], cwd=self.repo_path, capture_output=True, text=True, check=True)
         except subprocess.CalledProcessError as e:
@@ -107,10 +97,6 @@ class GitManager(QObject):
         return branches, current
 
     def show_branch_selector(self):
-        """
-        Show a simple dialog with branches and allow checkout of a chosen branch.
-        Marks the current branch in the list.
-        """
         parent = self.ui.centralwidget if self.ui and hasattr(self.ui, "centralwidget") else None
         branches, current = self.list_branches()
         if not branches:
@@ -131,9 +117,6 @@ class GitManager(QObject):
         self.checkout(selected)
     
     def checkout(self, branch_name):
-        """
-        Perform `git checkout <branch_name>` and show result.
-        """
         parent = self.ui.centralwidget if self.ui and hasattr(self.ui, "centralwidget") else None
         try:
             res = subprocess.run(["git", "checkout", branch_name], cwd=self.repo_path, capture_output=True, text=True, check=True)

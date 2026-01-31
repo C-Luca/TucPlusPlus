@@ -17,7 +17,6 @@ class Problem:
 
 
 class ProblemsWidget(QWidget):
-    """Problems list with click-to-jump."""
 
     def __init__(self, ui=None, parent=None):
         super().__init__(parent)

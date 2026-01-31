@@ -42,7 +42,6 @@ from App.Styles.colors import Colors
 
 
 def _get_svg_dir():
-    """Get the SVG directory path, handling both normal and frozen (PyInstaller) environments."""
     if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
         # Running in a PyInstaller bundle
         return Path(sys._MEIPASS) / "SVGs"
@@ -51,10 +50,6 @@ def _get_svg_dir():
         return Path(__file__).resolve().parent / "SVGs"
 
 
-# def make_icon(name: str) -> QIcon:
-#     """Create a QIcon from an SVG file name using resolved absolute path."""
-#     svg_path = _get_svg_dir() / name
-#     return QIcon(str(svg_path))
 def make_icon(name: str) -> QIcon:
     svg_path = _get_svg_dir() / name
     return QIcon(str(svg_path))
@@ -106,7 +101,6 @@ class Ui_MainWindow(QtCore.QObject):
     toolbar_primary_button_style = TOOLBAR_PRIMARY_BUTTON_STYLE
 
     def _calculate_main_splitter_sizes(self, total_width=None):
-        """Calculate main splitter sizes (sidebar/editor) based on available width."""
         if total_width is None:
             total_width = getattr(self, 'centralwidget', None)
             total_width = total_width.width() if total_width else 1200
@@ -118,7 +112,6 @@ class Ui_MainWindow(QtCore.QObject):
         return [sidebar_width, editor_width]
 
     def _calculate_terminal_splitter_sizes(self, total_height=None):
-        """Calculate terminal splitter sizes (content/terminal) based on available height."""
         if total_height is None:
             total_height = getattr(self, 'centralwidget', None)
             total_height = total_height.height() if total_height else 800
@@ -350,7 +343,6 @@ class Ui_MainWindow(QtCore.QObject):
         # Run/Stop wiring is owned by CodeRunner to avoid double-invocation bugs.
 
     def _on_show_build_outputs_toggled(self, checked: bool):
-        """Handle Show build outputs toggle action."""
         try:
             tree_view = getattr(self, "tree_view", None)
             if tree_view is None:
@@ -363,7 +355,6 @@ class Ui_MainWindow(QtCore.QObject):
             logging.exception("Failed to toggle build outputs visibility: %s", e)
 
     def set_beginner_mode(self, enabled: bool):
-        """Beginner mode: reduce clutter and show stronger hints."""
         try:
             settings = QtCore.QSettings("Tuc", "CppIDE")
             settings.setValue("ui_beginner_mode", bool(enabled))
@@ -540,11 +531,6 @@ class Ui_MainWindow(QtCore.QObject):
         self.menuOther.setStyleSheet(self.menu_style)
       
     def _setup_menu_button(self, button, menu):
-        """
-        Set up a button with hover-zone menu behavior.
-        Each widget (button, menu, submenu) has its own tight hover box.
-        Bridge zones connect parent menus to their submenus for smooth navigation.
-        """
         # Store references and state on the button
         button._hover_menu = menu
         button._menu_visible = False
@@ -563,7 +549,6 @@ class Ui_MainWindow(QtCore.QObject):
         )
         
         def get_widget_box(widget, margin=8):
-            """Get the global bounding box of a widget with margin."""
             rect = widget.rect()
             global_rect = QtCore.QRect(
                 widget.mapToGlobal(rect.topLeft()),
@@ -572,10 +557,6 @@ class Ui_MainWindow(QtCore.QObject):
             return global_rect.adjusted(-margin, -margin, margin, margin)
         
         def get_bridge_zone(parent_menu, submenu):
-            """
-            Get the bridge zone between a parent menu and its submenu.
-            This is the horizontal area connecting them for smooth navigation.
-            """
             if not parent_menu.isVisible() or not submenu.isVisible():
                 return None
             
@@ -603,7 +584,6 @@ class Ui_MainWindow(QtCore.QObject):
             return bridge
         
         def is_cursor_in_zone():
-            """Check if cursor is within any widget's box or bridge zone."""
             cursor_pos = QtGui.QCursor.pos()
             
             # Check button (with slightly larger margin for the trigger area)
@@ -648,7 +628,6 @@ class Ui_MainWindow(QtCore.QObject):
             return False
         
         def check_and_close():
-            """Close menu if cursor is not in any hover zone."""
             if not is_cursor_in_zone():
                 menu.hide()
                 button._menu_visible = False
@@ -660,7 +639,6 @@ class Ui_MainWindow(QtCore.QObject):
         button._close_timer.timeout.connect(check_and_close)
         
         def show_menu():
-            """Show the menu below the button."""
             # If menu is already visible, hide it (toggle behavior)
             if button._menu_visible:
                 menu.hide()
@@ -674,18 +652,15 @@ class Ui_MainWindow(QtCore.QObject):
             QtCore.QTimer.singleShot(50, lambda: button._close_timer.start())
         
         def on_menu_hidden():
-            """Handle menu being hidden (e.g., after action triggered)."""
             button._menu_visible = False
             button._close_timer.stop()
             button.setStyleSheet(self.menu_button_style)
         
         def on_hover_enter():
-            """Called when cursor enters a tracked widget - stop close timer."""
             if button._menu_visible:
                 button._close_timer.stop()
         
         def on_hover_leave():
-            """Called when cursor leaves a tracked widget - check immediately."""
             if button._menu_visible:
                 # Check immediately for snappy response
                 QtCore.QTimer.singleShot(0, check_and_close)
@@ -706,7 +681,6 @@ class Ui_MainWindow(QtCore.QObject):
         
         # Build submenu -> parent mapping recursively
         def map_submenus(parent_menu):
-            """Map each submenu to its parent menu."""
             for action in parent_menu.actions():
                 submenu = action.menu()
                 if submenu is not None:
@@ -1298,7 +1272,6 @@ class Ui_MainWindow(QtCore.QObject):
             self.sidebar_container.show()
     
     def apply_theme_to_editor(self, theme_name):
-        """Apply the selected theme to editor instances (file_tab_bar.editors, plainTextEdit, document_stack)."""
         try:
             applied = False
 
@@ -1427,7 +1400,6 @@ class Ui_MainWindow(QtCore.QObject):
         self.update_status_bar_for_file(file_path, content)
 
     def handle_save_file(self):
-        """Handle the Save File action."""
 
         current_index = self.file_tab_bar.currentIndex()
         if current_index < 0:
@@ -1449,7 +1421,6 @@ class Ui_MainWindow(QtCore.QObject):
         self.file_tab_bar.mark_tab_saved(current_index)
 
     def handle_save_file_as(self):
-        """Handle the Save File As action."""
         current_index = self.file_tab_bar.currentIndex()
         if current_index < 0:
             return
@@ -1541,13 +1512,11 @@ class Ui_MainWindow(QtCore.QObject):
         self.actionOpenFolder.setText(_translate("MainWindow", "Open Folder"))
 
     def eventFilter(self, obj, event):
-        """Event filter for handling custom events including window resize."""
         if event.type() == QtCore.QEvent.Resize and obj == self._main_window:
             self._on_window_resize()
         return super().eventFilter(obj, event)
 
     def _on_window_resize(self):
-        """Handle window resize to maintain responsive proportions."""
         if not hasattr(self, 'splitter') or not hasattr(self, 'terminal_splitter'):
             return
         
@@ -1757,11 +1726,9 @@ class Ui_MainWindow(QtCore.QObject):
         cursor.endEditBlock()
         
     def on_tab_clicked(self, index):
-        """Handle tab click events. Currently a placeholder for future functionality."""
         pass
         
     def update_status_bar_for_file(self, file_path, content=None):
-        """Update the status bar with information about the current file."""
         if not hasattr(self, 'status_bar'):
             return
             
@@ -1776,7 +1743,6 @@ class Ui_MainWindow(QtCore.QObject):
             self.status_bar.update_file_status("New File")
             
     def reconnect_status_bar_signals(self):
-        """Reconnect status bar signals to the current editor."""
         if not hasattr(self, 'status_bar'):
             return
             

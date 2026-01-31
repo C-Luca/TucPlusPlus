@@ -294,7 +294,6 @@ class LspProcess():
         thread.start()
 
     def _cleanup_finished_thread(self, thread):
-        """Remove finished thread from our tracking lists."""
         try:
             if thread in self._finishing_threads:
                 self._finishing_threads.remove(thread)

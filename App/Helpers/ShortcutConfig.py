@@ -8,7 +8,6 @@ import os
 SHORTCUTS_FILE = "user_shortcuts.json"
 
 class KeyCaptureDialog(QDialog):
-    """Dialog pentru capturarea scurtăturilor de tastatură"""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Press key combination")
@@ -23,7 +22,6 @@ class KeyCaptureDialog(QDialog):
         self.setLayout(layout)
 
     def keyPressEvent(self, event):
-        """Capturează secvența de taste"""
         # Obține modificatorii
         modifiers = event.modifiers()
         key = event.key()
@@ -50,7 +48,6 @@ class KeyCaptureDialog(QDialog):
         QTimer.singleShot(1000, self.accept)
 
 class ShortcutConfigDialog(QDialog):
-    """Dialog pentru configurarea scurtăturilor"""
     def __init__(self, shortcut_manager, parent=None):
         super().__init__(parent)
         self.shortcut_manager = shortcut_manager
@@ -117,7 +114,6 @@ class ShortcutConfigDialog(QDialog):
         """)
         
     def populate_shortcut_list(self):
-        """Populează lista cu scurtăturile curente"""
         self.list_widget.clear()
         
         for name, info in self.shortcut_manager.shortcut_info.items():
@@ -127,7 +123,6 @@ class ShortcutConfigDialog(QDialog):
             self.list_widget.addItem(item)
     
     def change_shortcut(self):
-        """Modifică secvența de taste a scurtăturii selectate"""
         current_item = self.list_widget.currentItem()
         if not current_item:
             QMessageBox.information(self, "Select Shortcut", "Please select a shortcut to modify")
@@ -154,7 +149,6 @@ class ShortcutConfigDialog(QDialog):
                 self.populate_shortcut_list()
                 
     def reset_shortcut(self):
-        """Resetează scurtătura la secvența implicită"""
         current_item = self.list_widget.currentItem()
         if not current_item:
             QMessageBox.information(self, "Select Shortcut", "Please select a shortcut to reset")
@@ -165,7 +159,6 @@ class ShortcutConfigDialog(QDialog):
         self.populate_shortcut_list()
     
     def reset_all_shortcuts(self):
-        """Resetează toate scurtăturile la valorile implicite"""
         reply = QMessageBox.question(self, 
                                      "Confirm full reset", 
                                      "Are you sure you want to reset all shortcuts?",
@@ -178,10 +171,8 @@ class ShortcutConfigDialog(QDialog):
             QMessageBox.information(self, "Reset completed", "All shorctus are back to default values")
 
 class ShortcutManager:
-    """Manager pentru scurtăturile de tastatură"""
 
     def __init__(self, main_window):
-        """Inițializează managerul de scurtături"""
         self.main_window = main_window
         self.shortcuts = {}  # Mapează numele la obiectul QShortcut
         self.shortcut_info = {}  # Stochează info despre scurtături
@@ -190,7 +181,6 @@ class ShortcutManager:
         self.load_shortcuts()
     
     def add_shortcut(self, name, default_sequence, callback):
-        """Adaugă o nouă scurtătură"""
         # Verifică dacă scurtătura există deja
         if name in self.shortcut_info:
             key_sequence = self.shortcut_info[name].get('current_sequence', default_sequence)
@@ -220,7 +210,6 @@ class ShortcutManager:
         self.save_shortcuts()
         
     def update_shortcut(self, name, new_sequence):
-        """Actualizează secvența de taste a scurtăturii"""
         if name in self.shortcut_info:
             # Verifică existența callback-ului
             if 'callback' not in self.shortcut_info[name]:
@@ -243,26 +232,22 @@ class ShortcutManager:
             self.save_shortcuts()
             
     def reset_shortcut(self, name):
-        """Resetează scurtătura la valorile implicite"""
         if name in self.shortcut_info and 'default_sequence' in self.shortcut_info[name]:
             default_seq = self.shortcut_info[name]['default_sequence']
             self.update_shortcut(name, default_seq)
     
     def reset_all_shortcuts(self):
-        """Resetează toate scurtăturile la valorile implicite"""
         for name in self.shortcut_info:
             if 'default_sequence' in self.shortcut_info[name]:
                 default_seq = self.shortcut_info[name]['default_sequence']
                 self.update_shortcut(name, default_seq)
     
     def clear_shortcuts(self):
-        """Elimină toate scurtăturile"""
         for shortcut in self.shortcuts.values():
             shortcut.setEnabled(False)
         self.shortcuts.clear()
     
     def save_shortcuts(self):
-        """Salvează scurtăturile personalizate"""
         save_data = {}
         for name, info in self.shortcut_info.items():
             save_data[name] = {
@@ -276,7 +261,6 @@ class ShortcutManager:
             print(f"Eroare la salvare: {e}")
             
     def load_shortcuts(self):
-        """Încarcă scurtăturile salvate"""
         if not os.path.exists(SHORTCUTS_FILE):
             return
             
@@ -296,6 +280,5 @@ class ShortcutManager:
             print(f"Eroare la încărcare: {e}")
     
     def show_config_dialog(self):
-        """Afișează dialogul de configurare"""
         dialog = ShortcutConfigDialog(self, self.main_window)
         dialog.exec_()

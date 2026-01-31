@@ -1,14 +1,6 @@
-"""
-Centralized color palette for the IDE.
-
-This module contains all color constants used throughout the application.
-Changing colors here will update them across the entire UI.
-"""
-
 
 class Colors:
-    """Central color definitions for the IDE theme."""
-    
+
     # Background colors
     BACKGROUND_DARKEST = "#1b1f24"   # Darkest background (pressed states)
     BACKGROUND_DARK = "#1e222a"      # Dark borders, separators
@@ -59,5 +51,4 @@ class Colors:
 
 # Convenience function to get colors as hex strings
 def get_color(name: str) -> str:
-    """Get a color value by name."""
     return getattr(Colors, name.upper(), Colors.TEXT_PRIMARY)

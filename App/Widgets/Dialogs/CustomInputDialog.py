@@ -1,8 +1,3 @@
-"""
-Custom input dialog for the IDE.
-
-This module provides a styled input dialog that matches the IDE's theme.
-"""
 
 from PyQt5 import QtWidgets
 from PyQt5.QtCore import Qt
@@ -14,24 +9,9 @@ from App.Styles.window_styles import DIALOG_STYLE
 
 
 class CustomInputDialog(QDialog):
-    """
-    A styled input dialog for the IDE.
-    
-    Usage:
-        dlg = CustomInputDialog("New File", "Enter file name:", parent)
-        if dlg.exec_() == QDialog.Accepted:
-            name = dlg.getText()
-    """
-    
+
     def __init__(self, title: str, label_text: str, parent=None):
-        """
-        Initialize the dialog.
-        
-        Args:
-            title: Dialog title
-            label_text: Label text above the input field
-            parent: Parent widget
-        """
+
         super().__init__(parent)
         self.setWindowTitle(title)
         self.setModal(True)
@@ -90,28 +70,15 @@ class CustomInputDialog(QDialog):
         self.input.returnPressed.connect(self.accept)
     
     def getText(self) -> str:
-        """Return the text entered in the input field."""
         return self.input.text()
     
     def setText(self, text: str):
-        """Set the initial text in the input field."""
         self.input.setText(text)
         self.input.selectAll()
 
 
 def get_input(parent, title: str, label: str, default: str = "") -> tuple:
-    """
-    Show an input dialog and return the result.
-    
-    Args:
-        parent: Parent widget
-        title: Dialog title
-        label: Label text
-        default: Default input value
-        
-    Returns:
-        Tuple of (text, ok) where ok is True if accepted
-    """
+
     dlg = CustomInputDialog(title, label, parent)
     if default:
         dlg.setText(default)

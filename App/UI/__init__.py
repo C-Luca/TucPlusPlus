@@ -1,11 +1,3 @@
-"""
-App.UI - UI builders and components.
-
-This module provides:
-- MenuBuilder: Menu construction helpers
-- ToolbarBuilder: Toolbar construction helpers
-- ButtonBuilder: Button factory
-"""
 
 from .ButtonBuilder import ButtonBuilder
 from .MenuBuilder import MenuBuilder, create_file_menu, create_edit_menu, create_themes_menu

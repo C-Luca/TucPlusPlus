@@ -1,9 +1,4 @@
-"""
-Toolbar building utilities for the IDE.
 
-This module provides helper functions for creating toolbars
-with consistent styling.
-"""
 
 import logging
 from PyQt5 import QtWidgets
@@ -13,37 +8,14 @@ from App.Styles.colors import Colors
 
 
 class ToolbarBuilder:
-    """
-    Helper class for building toolbars with consistent styling.
-    
-    Usage:
-        builder = ToolbarBuilder()
-        toolbar = builder.create_toolbar(48)
-        builder.add_button(toolbar, "New", on_new_click)
-        builder.add_primary_button(toolbar, "Run", on_run_click)
-    """
-    
+
     def __init__(self, button_style=None, primary_style=None):
-        """
-        Initialize the ToolbarBuilder.
-        
-        Args:
-            button_style: Custom style for regular buttons
-            primary_style: Custom style for primary buttons
-        """
+
         self.button_style = button_style or TOOLBAR_BUTTON_STYLE
         self.primary_style = primary_style or TOOLBAR_PRIMARY_BUTTON_STYLE
     
     def create_toolbar(self, height: int = 48) -> QtWidgets.QWidget:
-        """
-        Create a new toolbar widget.
-        
-        Args:
-            height: Fixed height for the toolbar
-            
-        Returns:
-            Configured toolbar widget
-        """
+
         toolbar = QtWidgets.QWidget()
         toolbar.setObjectName("main_toolbar")
         toolbar.setFixedHeight(height)
@@ -56,24 +28,10 @@ class ToolbarBuilder:
         return toolbar
     
     def get_layout(self, toolbar: QtWidgets.QWidget) -> QtWidgets.QHBoxLayout:
-        """Get the layout from a toolbar widget."""
         return toolbar.layout()
     
     def add_button(self, toolbar: QtWidgets.QWidget, text: str, 
                    callback=None, icon=None, tooltip: str = None) -> QtWidgets.QPushButton:
-        """
-        Add a standard button to the toolbar.
-        
-        Args:
-            toolbar: The toolbar to add the button to
-            text: Button text
-            callback: Optional click handler
-            icon: Optional QIcon
-            tooltip: Optional tooltip
-            
-        Returns:
-            The created button
-        """
         button = QtWidgets.QPushButton(text)
         button.setStyleSheet(self.button_style)
         button.setCursor(Qt.PointingHandCursor)
@@ -90,19 +48,6 @@ class ToolbarBuilder:
     
     def add_primary_button(self, toolbar: QtWidgets.QWidget, text: str,
                            callback=None, icon=None, tooltip: str = None) -> QtWidgets.QPushButton:
-        """
-        Add a primary (accent-colored) button to the toolbar.
-        
-        Args:
-            toolbar: The toolbar to add the button to
-            text: Button text
-            callback: Optional click handler
-            icon: Optional QIcon
-            tooltip: Optional tooltip
-            
-        Returns:
-            The created button
-        """
         button = QtWidgets.QPushButton(text)
         button.setStyleSheet(self.primary_style)
         button.setCursor(Qt.PointingHandCursor)
@@ -118,26 +63,13 @@ class ToolbarBuilder:
         return button
     
     def add_spacing(self, toolbar: QtWidgets.QWidget, width: int = 8):
-        """Add spacing to the toolbar."""
         toolbar.layout().addSpacing(width)
     
     def add_stretch(self, toolbar: QtWidgets.QWidget):
-        """Add a stretch to push remaining items to the right."""
         toolbar.layout().addStretch()
     
     def add_label(self, toolbar: QtWidgets.QWidget, text: str,
                   color: str = None) -> QtWidgets.QLabel:
-        """
-        Add a label to the toolbar.
-        
-        Args:
-            toolbar: The toolbar to add the label to
-            text: Label text
-            color: Optional text color
-            
-        Returns:
-            The created label
-        """
         label = QtWidgets.QLabel(text)
         color = color or Colors.TEXT_SECONDARY
         label.setStyleSheet(f"color: {color}; padding-left: 4px; padding-right: 4px;")
@@ -146,21 +78,6 @@ class ToolbarBuilder:
 
 
 def create_main_toolbar(ui) -> QtWidgets.QWidget:
-    """
-    Create the main application toolbar.
-    
-    This is a convenience function that creates a toolbar with
-    standard buttons (New, Open, Save, Run, Stop, Format, Assistant).
-    
-    Args:
-        ui: The main UI instance (Ui_MainWindow)
-        
-    Returns:
-        Configured toolbar widget
-        
-    Raises:
-        Exception: If toolbar construction fails (after logging)
-    """
     builder = ToolbarBuilder()
     toolbar = builder.create_toolbar(48)
     

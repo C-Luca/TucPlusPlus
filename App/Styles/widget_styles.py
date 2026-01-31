@@ -1,10 +1,3 @@
-"""
-Widget-specific styles for the IDE.
-
-This module provides styles for various widgets that are used across
-the application. These are migrated from Utils/Styles/Utils.py for
-consolidation.
-"""
 
 from .colors import Colors
 import os
@@ -16,7 +9,6 @@ _BASE_DIR = os.path.dirname(_CURRENT_DIR)  # Ieșim din Styles/ în App/
 ROBOTO_MONO_PATH = os.path.join(_BASE_DIR, "Fonts", "RobotoMono-Regular.ttf")
 
 def load_editor_font():
-    """Înregistrează fontul și returnează numele familiei."""
     font_id = QFontDatabase.addApplicationFont(ROBOTO_MONO_PATH)
     if font_id != -1:
         families = QFontDatabase.applicationFontFamilies(font_id)

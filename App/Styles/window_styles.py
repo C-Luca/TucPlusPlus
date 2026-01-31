@@ -1,8 +1,4 @@
-"""
-Main window styles for the IDE.
 
-This module contains all QSS/stylesheet definitions for the main window components.
-"""
 
 from .colors import Colors
 
