@@ -73,7 +73,7 @@ For testing we planned to do 3 things:
     assert varInFunc["column"]+1 == 7
   ```
 - Integration tests for verifying the behaviour between the different components of the application ( such as tests for the ai model or the editor class )
-```
+  ```
 def test_cursor_position_changed(editor:Editor, qtbot):
     editor.text_edit.setPlainText("Hello\nWorld")
     editor.text_edit.move_cursor_to(2, 3)
@@ -97,7 +97,7 @@ def test_selection_change(editor:Editor, qtbot):
     
     assert blocker.args[0] == len(testString)
 
-```
+  ```
 - Ui tests for testing the user interface itself ( hovering, completions ) such as the test for the editor
   ```
   def test_hover_call(editor:Editor, qtbot):
