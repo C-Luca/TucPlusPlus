@@ -5,7 +5,7 @@ from PyQt5.QtGui import QKeySequence
 import os, sys, subprocess
 
 from Utils.LSP import requests, logger
-from Utils.LSP.LspProcess import LspProcess
+from Utils.LSP.LspProcess import LspProcess, resource_path
 from Highlighter.highlighter import cPlusPlusHighlighter
 from Utils.Styles.Utils import EDITOR_STYLE,COMPLETION_POPUP_STYLE, EDITOR_FONT_SIZE
 from App.Widgets.LineNumberWidget import LineNumberWidget
@@ -809,7 +809,7 @@ class Editor(QWidget):
             return
 
         code = self.text_edit.toPlainText()
-        clang_format_path = "./mingw64/bin/clang-format.exe"
+        clang_format_path = resource_path("../../mingw64/bin/clang-format.exe")
         if not os.path.exists(clang_format_path):
             print("Formatting failed: clang-format not found at", clang_format_path)
             return

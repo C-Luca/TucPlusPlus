@@ -51,10 +51,24 @@ def _get_svg_dir():
         return Path(__file__).resolve().parent / "SVGs"
 
 
+# def make_icon(name: str) -> QIcon:
+#     """Create a QIcon from an SVG file name using resolved absolute path."""
+#     svg_path = _get_svg_dir() / name
+#     return QIcon(str(svg_path))
 def make_icon(name: str) -> QIcon:
-    """Create a QIcon from an SVG file name using resolved absolute path."""
     svg_path = _get_svg_dir() / name
     return QIcon(str(svg_path))
+
+
+def _get_base_path() -> Path:
+    if hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS)
+    return Path(__file__).resolve().parent
+
+def _get_svg_dir() -> Path:
+    return _get_base_path() / "SVGs"
+
+
 
 
 class Ui_MainWindow(QtCore.QObject):
