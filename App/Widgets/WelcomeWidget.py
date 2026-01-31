@@ -87,7 +87,6 @@ int main(){
 
 
 class WelcomeWidget(QWidget):
-    """Modern welcome screen with quick actions and templates."""
     
     # Style constants
     COLORS = {
@@ -111,14 +110,12 @@ class WelcomeWidget(QWidget):
         self._setup_ui()
     
     def paintEvent(self, event):
-        """Paint the background directly to ensure it's always visible."""
         painter = QPainter(self)
         painter.fillRect(self.rect(), self._bg_color)
         painter.end()
         super().paintEvent(event)
     
     def _setup_ui(self):
-        """Set up the welcome screen UI."""
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
@@ -178,7 +175,6 @@ class WelcomeWidget(QWidget):
         main_layout.addWidget(scroll_area)
     
     def _create_header(self):
-        """Create the header with logo and title."""
         layout = QVBoxLayout()
         layout.setSpacing(12)
         
@@ -270,7 +266,6 @@ class WelcomeWidget(QWidget):
         return layout
     
     def _create_action_button(self, icon, title, description, accent_color):
-        """Create a styled action button with icon and description."""
         btn = QPushButton()
         btn.setCursor(Qt.PointingHandCursor)
         # Responsive sizing - minimum size with ability to grow
@@ -328,7 +323,6 @@ class WelcomeWidget(QWidget):
         return btn
     
     def _create_templates_section(self):
-        """Create templates grid section."""
         layout = QVBoxLayout()
         layout.setSpacing(20)
         
@@ -371,7 +365,6 @@ class WelcomeWidget(QWidget):
         return layout
     
     def _create_template_button(self, icon, title, description):
-        """Create a template button."""
         btn = QPushButton()
         btn.setCursor(Qt.PointingHandCursor)
         # Responsive sizing - minimum size with ability to grow
@@ -442,7 +435,6 @@ class WelcomeWidget(QWidget):
         return btn
     
     def _create_footer(self):
-        """Create footer with tips or shortcuts."""
         layout = QVBoxLayout()
         
         tip = QLabel("💡 Tip: Press Ctrl+N to create a new file, Ctrl+O to open a folder")

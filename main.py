@@ -1,9 +1,3 @@
-"""
-Main entry point for the TuC++ IDE.
-
-This module initializes the application, sets up the UI,
-and connects all components together.
-"""
 
 import sys
 import os
@@ -25,13 +19,6 @@ from Utils.Styles.Utils import (
 
 
 def insert_algorithm(ui, algorithm_code):
-    """
-    Insert algorithm code at the current cursor position in the editor.
-    
-    Args:
-        ui: The main UI instance
-        algorithm_code: The code snippet to insert
-    """
     editor = ui.plainTextEdit.text_edit
     cursor = editor.textCursor()
     cursor.insertText(algorithm_code)

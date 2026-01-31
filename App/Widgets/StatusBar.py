@@ -8,13 +8,7 @@ ALIGN_CENTER = 0x0084
 
 
 class StatusBar(QWidget):
-    """
-    A status bar widget that displays:
-    - Cursor position (line, column)
-    - File encoding
-    - Language mode
-    - File status (saved/unsaved)
-    """
+
     
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -25,7 +19,6 @@ class StatusBar(QWidget):
         self.apply_style()
         
     def setup_ui(self):
-        """Setup the status bar layout and widgets."""
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 0, 12, 0)
         layout.setSpacing(0)
@@ -75,7 +68,6 @@ class StatusBar(QWidget):
         layout.addWidget(self.language_label)
         
     def _create_separator(self):
-        """Create a vertical separator line."""
         separator = QFrame()
         separator.setFrameShape(QFrame.VLine)
         separator.setFrameShadow(QFrame.Plain)
@@ -84,7 +76,6 @@ class StatusBar(QWidget):
         return separator
         
     def apply_style(self):
-        """Apply styling to the status bar."""
         self.setStyleSheet("""
             QWidget#StatusBar {
                 background-color: #232830;
@@ -110,12 +101,10 @@ class StatusBar(QWidget):
         
     @pyqtSlot(int, int)
     def update_cursor_position(self, line, column):
-        """Update the cursor position display."""
         self.cursor_label.setText(f"Ln {line}, Col {column}")
         
     @pyqtSlot(int)
     def update_selection_info(self, char_count):
-        """Update the selection character count."""
         if char_count > 0:
             self.selection_label.setText(f"({char_count} selected)")
         else:
@@ -123,21 +112,17 @@ class StatusBar(QWidget):
             
     @pyqtSlot(str)
     def update_encoding(self, encoding):
-        """Update the encoding display."""
         self.encoding_label.setText(encoding)
         
     @pyqtSlot(str)
     def update_language_mode(self, language):
-        """Update the language mode display."""
         self.language_label.setText(language)
         
     @pyqtSlot(str)
     def update_file_status(self, status):
-        """Update the file status message."""
         self.file_status_label.setText(status)
         
     def detect_language_from_file(self, file_path):
-        """Detect and update language mode based on file extension."""
         if not file_path:
             self.update_language_mode("Plain Text")
             return

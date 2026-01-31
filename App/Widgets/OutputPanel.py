@@ -12,7 +12,6 @@ from PyQt5.QtWidgets import (
 
 
 class OutputPanel(QWidget):
-    """Bottom Output panel with Build vs Program output and basic controls."""
 
     def __init__(self, parent=None):
         super().__init__(parent)

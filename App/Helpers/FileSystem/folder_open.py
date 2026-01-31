@@ -74,17 +74,6 @@ class CustomFileSystemModel(QFileSystemModel):
 #sincer e putin cam messy codul pt ca am incercat sa pun cat mai mult din el in functii ca dupa sa fie mai usor de adaptat
 #o sa fie o durere imensa sa refacem designul F
 def initialize_sidebar_and_splitter(editor, main_window):
-    """
-    Initialize the sidebar (file tree) and splitter layout.
-    Args:
-        MainWindow: The main application window.
-        editor: The main editor (QPlainTextEdit).
-    Returns:
-        splitter: The QSplitter containing the sidebar and editor.
-        tree_view: The QTreeView for the file tree.
-        file_model: The QFileSystemModel for the file system.
-    
-    """
     
     # Initialize the file system model
     file_model = CustomFileSystemModel()
@@ -124,12 +113,6 @@ def initialize_sidebar_and_splitter(editor, main_window):
     return splitter, tree_view, file_model
 
 def open_folder(file_model, tree_view, main_window=None):
-    """
-    Open a folder and update the sidebar with its contents.
-    Args:
-        file_model: The QFileSystemModel for the file system.
-        tree_view: The QTreeView for the file tree.
-    """
     folder_path = QFileDialog.getExistingDirectory(None, "Select Folder")
   # Hide the sidebar if no folder is selected
     if folder_path:
@@ -155,13 +138,6 @@ def open_folder(file_model, tree_view, main_window=None):
     # tree_view.hide()  # Hide the sidebar if no folder is selected
 
 def open_file_from_sidebar(index, tree_view, file_model, main_window):
-    """
-    Open a file from the sidebar when double-clicked and add it to the file bar.
-    Args:
-        index: The QModelIndex of the clicked item.
-        file_model: The QFileSystemModel for the file system.
-        main_window: The main window instance (Ui_MainWindow).
-    """
     if hasattr(tree_view, "_proxy_model"):
         index = tree_view._proxy_model.mapToSource(index)
     file_path = file_model.filePath(index)

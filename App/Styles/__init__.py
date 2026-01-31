@@ -1,15 +1,3 @@
-"""
-App.Styles - Centralized styling for the IDE.
-
-This module provides:
-- colors.py: Central color palette
-- window_styles.py: Main window styles
-- widget_styles.py: Widget-specific styles
-- ThemeManager.py: Unified theme management
-
-Note: Utils/Styles/Utils.py contains legacy styles that are being
-migrated here. New code should import from App.Styles.
-"""
 
 from .colors import Colors
 from .window_styles import (

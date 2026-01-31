@@ -1,25 +1,9 @@
-"""
-Comment handling utilities for the IDE.
-
-This module provides functions for commenting and uncommenting
-lines in the code editor.
-"""
 
 from PyQt5 import QtGui
 from PyQt5.QtGui import QTextCursor
 
 
 def comment_line_or_selection(ui):
-    """
-    Toggle comments on the current line or selection.
-    
-    If nothing is selected, comments/uncomments the current line.
-    If text is selected, comments/uncomments all lines in the selection.
-    Lines that are already commented (start with //) will be uncommented.
-    
-    Args:
-        ui: The main UI instance with plainTextEdit attribute
-    """
     editor = ui.plainTextEdit.text_edit
     cursor = editor.textCursor()
     
@@ -68,12 +52,6 @@ def comment_line_or_selection(ui):
 
 
 def toggle_block_comment(ui):
-    """
-    Toggle a block comment (/* ... */) around the selection.
-    
-    Args:
-        ui: The main UI instance with plainTextEdit attribute
-    """
     import re
     
     editor = ui.plainTextEdit.text_edit

@@ -1,40 +1,14 @@
-"""
-Code formatting utilities for the IDE.
-
-This module provides background code formatting using clang-format.
-"""
 
 import subprocess
 from PyQt5.QtCore import QObject, pyqtSignal
 
 
 class FormatWorker(QObject):
-    """
-    Background worker for code formatting.
-    
-    Runs clang-format in a separate thread to avoid blocking the UI.
-    
-    Signals:
-        finished(str, int, int): Emitted when formatting completes successfully
-            - formatted_code: The formatted code
-            - cursor_pos: Original cursor position
-            - version: Format version number
-        failed(str): Emitted when formatting fails with error message
-    """
     
     finished = pyqtSignal(str, int, int)  # (formatted_code, cursor_pos, version)
     failed = pyqtSignal(str)
     
     def __init__(self, clang_format_path: str, code: str, cursor_pos: int, version: int):
-        """
-        Initialize the format worker.
-        
-        Args:
-            clang_format_path: Path to clang-format executable
-            code: The code to format
-            cursor_pos: Current cursor position
-            version: Format version for tracking
-        """
         super().__init__()
         self._clang_format_path = clang_format_path
         self._code = code
@@ -42,12 +16,6 @@ class FormatWorker(QObject):
         self._version = version
     
     def run(self):
-        """
-        Execute the formatting operation.
-        
-        Runs clang-format as a subprocess and emits either
-        finished() or failed() signal based on result.
-        """
         try:
             proc = subprocess.run(
                 [self._clang_format_path],
@@ -71,13 +39,6 @@ class FormatWorker(QObject):
 
 
 def find_clang_format() -> str:
-    """
-    Find the clang-format executable.
-    
-    Returns:
-        Path to clang-format, or "clang-format" if not found
-        (relies on system PATH)
-    """
     import shutil
     
     # Check common locations

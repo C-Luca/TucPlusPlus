@@ -5,7 +5,6 @@ from PyQt5.QtWidgets import QDialog, QVBoxLayout, QLineEdit, QListWidget, QListW
 
 
 class CommandPaletteDialog(QDialog):
-    """Lightweight command palette (Ctrl+Shift+P)."""
 
     def __init__(self, parent=None, commands=None):
         super().__init__(parent)

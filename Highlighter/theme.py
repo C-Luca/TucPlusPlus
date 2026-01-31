@@ -5,20 +5,16 @@ from Highlighter.highlighter import Styles
 from Highlighter.color import Colors
 
 class HighlighterTheme(ABC):
-    """Abstract base class for highlighter themes"""
     
     @abstractmethod
     def get_colors(self):
-        """Return a dictionary of syntax element colors"""
         pass
     
     @abstractmethod
     def get_name(self):
-        """Return the theme name"""
         pass
 
 class DefaultTheme(HighlighterTheme):
-    """Default theme"""
     
     def get_name(self):
         return "Default"
@@ -38,7 +34,6 @@ class DefaultTheme(HighlighterTheme):
 }
 
 class DarkTheme(HighlighterTheme):
-    """VS Code Dark+ theme"""
     
     def get_name(self):
         return "Dark+"
@@ -60,7 +55,6 @@ class DarkTheme(HighlighterTheme):
         }
 
 class LightTheme(HighlighterTheme):
-    """VS Code Light+ theme"""
     
     def get_name(self):
         return "Light+"
@@ -82,7 +76,6 @@ class LightTheme(HighlighterTheme):
         }
 
 class MonokaiTheme(HighlighterTheme):
-    """Monokai theme"""
     
     def get_name(self):
         return "Monokai"
@@ -104,7 +97,6 @@ class MonokaiTheme(HighlighterTheme):
         }
 
 class SolarizedDarkTheme(HighlighterTheme):
-    """Solarized Dark theme"""
     
     def get_name(self):
         return "Solarized Dark"
@@ -126,7 +118,6 @@ class SolarizedDarkTheme(HighlighterTheme):
         }
 
 class DraculaTheme(HighlighterTheme):
-    """Dracula theme"""
     
     def get_name(self):
         return "Dracula"
@@ -148,7 +139,6 @@ class DraculaTheme(HighlighterTheme):
         }
 
 class GithubTheme(HighlighterTheme):
-    """GitHub Light theme"""
     
     def get_name(self):
         return "GitHub Light"
@@ -170,7 +160,6 @@ class GithubTheme(HighlighterTheme):
         }
 
 class HighContrastTheme(HighlighterTheme):
-    """High Contrast theme"""
     
     def get_name(self):
         return "High Contrast"
@@ -226,7 +215,6 @@ class ThemeManager:
         self.current_theme = DefaultTheme()
 
     def set_theme(self, theme_name):
-        """Set the current theme (merge colors) and schedule rule refresh/rehighlight."""
         self.current_theme = HighlighterThemeFactory.create_theme(theme_name)
         # apply colors into highlighter.Styles
         try:
@@ -240,7 +228,6 @@ class ThemeManager:
             self._refresh_highlighter()
 
     def _refresh_highlighter(self):
-        """Refresh highlighter rules and ask it to rehighlight."""
         try:
             # many highlighters provide set_rules() or equivalent builder
             if hasattr(self.highlighter, "set_rules") and callable(self.highlighter.set_rules):
@@ -260,12 +247,7 @@ class ThemeManager:
             pass
 
     def apply_theme(self):
-        """
-        Merge the theme colors into the highlighter.Styles mapping.
-        Expected: theme.get_colors() returns mapping of style_key -> QColor.
-        We store the QColor directly into the module-level Styles so the highlighter
-        receives the same types it originally worked with.
-        """
+
         try:
             theme_name = getattr(self.current_theme, "get_name", lambda: self.current_theme.__class__.__name__)()
         except Exception:

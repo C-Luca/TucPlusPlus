@@ -3,22 +3,18 @@
 from abc import ABC, abstractmethod
 
 class StyleBuilder(ABC):
-    """Abstract base class for style builders"""
     
     def __init__(self):
         self.reset()
     
     def reset(self):
-        """Reset the builder to start fresh"""
         self._style = {}
     
     @abstractmethod
     def build(self):
-        """Build and return the final style string"""
         pass
     
     def _convert_to_css(self, selector, properties):
-        """Convert properties dict to CSS string"""
         if not properties:
             return ""
         
@@ -32,7 +28,6 @@ class StyleBuilder(ABC):
             return "\n".join(css_properties)
 
 class QtStyleBuilder(StyleBuilder):
-    """Concrete builder for Qt stylesheets"""
     
     def __init__(self):
         super().__init__()
