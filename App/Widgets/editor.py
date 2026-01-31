@@ -14,11 +14,6 @@ from App.Widgets.InfoWidget import SymbolTree, VerticalCollapsibleWidget
 from App.Widgets.AiChatWidget import ChatWidget
 from App.Widgets.ProblemsWidget import ProblemsWidget, Problem
 
-# Note: FormatWorker, CompletionPopup, and EditorUtils have been extracted to:
-# - App.Helpers.CodeFormatter.FormatWorker
-# - App.Widgets.CompletionPopup.CompletionPopup
-# - App.Helpers.EditorUtils.EditorUtils
-# The classes below are kept for backward compatibility.
 
 Log = logger.Logger("lsp.log")
 
@@ -847,6 +842,7 @@ class Editor(QWidget):
         self.text_edit.setPlainText(formatted_code)
         cursor.setPosition(min(cursor_pos, len(formatted_code)))
         self.text_edit.setTextCursor(cursor)
+        self.text_edit.update_folds()
 
     def _on_format_failed(self, error: str):
         # Don't clear thread references here - let _on_format_thread_finished handle it
