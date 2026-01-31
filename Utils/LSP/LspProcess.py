@@ -7,8 +7,27 @@ from App.Widgets.ProblemsWidget import Problem
 
 Log = logger.Logger("lsp.log")
 
+import sys, os
+
+import sys
+import os
+
+
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+
+def resource_path(relative):
+    import sys
+    base = getattr(sys, "_MEIPASS", None) or PROJECT_ROOT
+    full_path = os.path.normpath(os.path.join(base, relative))
+
+    if not os.path.exists(full_path):
+        raise FileNotFoundError(f"File not found: {full_path}")
+
+    return os.path.normpath(full_path)
+
 # FOR LINUX/MACOS USERS:
-LSP_PATH = "./mingw64/bin/clangd.exe" # for Linux can add path to normal clangd installation here or simply one clangd installation.
+LSP_PATH = resource_path("../../mingw64/bin/clangd.exe")
+# LSP_PATH = "./mingw64/bin/clangd.exe"
 
 VERBOSE_LSP_LOG = False  # Pretty JSON logging is expensive; enable only for debugging.
 

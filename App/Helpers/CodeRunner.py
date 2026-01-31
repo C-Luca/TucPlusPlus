@@ -5,6 +5,7 @@ from PyQt5 import QtCore
 from PyQt5.QtCore import QProcess, QTimer
 import os
 import subprocess
+from Utils.LSP.LspProcess import resource_path
 
 # FOR LINUX/MACOS USERS:
 COMPILER_EXE = "" # or another path for linux/macos
@@ -118,6 +119,9 @@ class Code_Runner:
         compiler_exe = os.path.join(toolchain_bin, 'g++.exe') 
         gcc_path = os.path.join(base_path, 'mingw64', 'libexec', 'gcc', 'x86_64-w64-mingw32', '15.2.0')
 
+        toolchain_bin = resource_path("../../mingw64/bin")
+        compiler_exe = resource_path("../../mingw64/bin/g++.exe")
+        gcc_path = resource_path("../../mingw64/libexec/gcc/x86_64-w64-mingw32/15.2.0")
 
 
         if COMPILER_EXE != "":  
