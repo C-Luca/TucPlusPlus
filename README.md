@@ -43,7 +43,7 @@ Compared to the intermediate deliverable, we managed to refine and complete the 
 For testing we planned to do 3 things:
 - unit tests for verifying the behaviour of small components ( to assure that the basic functionalities are not broken between versions - such as the SymbolTreeParser and Shortcut Manager tests ):
   
-  ```
+```
   def test_line_column_parse():
 
     with open(filePath, 'r') as file:
@@ -72,37 +72,27 @@ For testing we planned to do 3 things:
 
     assert varInFunc["line"]+1 == 12
     assert varInFunc["column"]+1 == 7
-  ```
+```
 - Integration tests for verifying the behaviour between the different components of the application ( such as tests for the ai model or the editor class ):
+
+```
+  def test_selection_change(editor:Editor, qtbot):
+      testString = "HelloWorld"
+      editor.text_edit.setPlainText(testString)
+      
+      cursor = editor.text_edit.textCursor()
+      cursor.setPosition(0)
+      cursor.setPosition(len(testString), QTextCursor.MoveMode.KeepAnchor)
+      editor.text_edit.setTextCursor(cursor)
   
-  ```
-def test_cursor_position_changed(editor:Editor, qtbot):
-    editor.text_edit.setPlainText("Hello\nWorld")
-    editor.text_edit.move_cursor_to(2, 3)
-
-    with qtbot.waitSignal(editor.cursorPositionChanged) as blocker:
-        editor.text_edit.emit_cursor_position()
-    
-    assert blocker.args == [2,3]
-
-def test_selection_change(editor:Editor, qtbot):
-    testString = "HelloWorld"
-    editor.text_edit.setPlainText(testString)
-    
-    cursor = editor.text_edit.textCursor()
-    cursor.setPosition(0)
-    cursor.setPosition(len(testString), QTextCursor.MoveMode.KeepAnchor)
-    editor.text_edit.setTextCursor(cursor)
-
-    with qtbot.waitSignal(editor.selectionChanged) as blocker:
-        editor.text_edit.emit_selection_info()
-    
-    assert blocker.args[0] == len(testString)
-
-  ```
+      with qtbot.waitSignal(editor.selectionChanged) as blocker:
+          editor.text_edit.emit_selection_info()
+      
+      assert blocker.args[0] == len(testString)
+```
 - Ui tests for testing the user interface itself ( hovering, completions ) such as the test for the editor:
 
-  ```
+```
   def test_hover_call(editor:Editor, qtbot):
     editor.Lsp.send_request = MagicMock()
 
@@ -120,7 +110,7 @@ def test_selection_change(editor:Editor, qtbot):
     editor.show_hover()
 
     assert editor.Lsp.send_request.called
-  ```
+```
 After a coverage report, we've managed to write tests for 65% of the application.
 ## Security Analysis
 
