@@ -11,7 +11,6 @@ output.txt
 *.exe
 *.pdf
 *.pptx
-*.mp4
 *.cpp
 .venv
 build/
