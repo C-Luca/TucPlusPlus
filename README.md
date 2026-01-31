@@ -38,7 +38,8 @@ In the development process of the application, we used:
 
 Compared to the intermediate deliverable, we managed to refine and complete the proposed tasks. 
 
-The system diagram:
+### The system diagram:
+
 ![TuC++ system diagram](system_diagram.png)
 
 The container diagram
