@@ -1,4 +1,5 @@
 # TuC++
+![tuc](https://github.com/user-attachments/assets/98b4982a-2592-4292-9fdf-27a5fd7b9789)
 ---------------------------------------------------------------------
 The app was designed and developed by:
 - Cuclea Luca - Nicolae
