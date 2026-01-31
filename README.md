@@ -46,7 +46,7 @@ Compared to the intermediate deliverable, we managed to refine and complete the 
 ![TuC++ system diagram](container_diagram.png)
 
 
-## The component diagram:
+### The component diagram:
 ![TuC++ component diagram](component_diagram.png)
 
 
