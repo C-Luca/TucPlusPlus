@@ -49,6 +49,10 @@ Compared to the intermediate deliverable, we managed to refine and complete the 
 ### The component diagram:
 ![TuC++ component diagram](component_diagram.png)
 
+## UML state diagram
+
+![TuC++ state diagram](image-2.png)
+
 
 ## QA
 
@@ -132,10 +136,3 @@ Since our project is built to be mainly offline (as it is an app where most of t
 
 Due to the modular approach we have taken in writing code, it is easy to maintain and upgrade. A team of experienced programmers can comfortably streamline the workflow and a bug for one is not a bug for all. 
 
-## UML state diagram
-
-![TuC++ state diagram](image-2.png)
-
-## UML class diagram
-
-![TuC++ class diagram](image-1.png)
