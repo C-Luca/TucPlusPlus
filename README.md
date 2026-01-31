@@ -7,6 +7,8 @@ The app was designed and developed by:
 - Gheboeanu Anita - Cristiana
 - Leustean Andrei
 - Szocs Luca
+## Demo
+https://www.youtube.com/watch?v=Cxp-6Hns4lM
 
 ## Product Vision
 
