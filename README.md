@@ -39,19 +39,30 @@ In the development process of the application, we used:
 Compared to the intermediate deliverable, we managed to refine and complete the proposed tasks. We carried out with most ideas from the User Stories and enhanced them in the direction of fitting our users even better - from improving the design, in order to offer a cleaner editor and customizability, to adding new functionalities, like GitHub commands, folding, PDF-viewing, code-outline and templates. 
 
 ### The system diagram:
-
 ![TuC++ system diagram](system_diagram.png)
 
-### The container diagram
+### The container diagram:
 ![TuC++ system diagram](container_diagram.png)
-
 
 ### The component diagram:
 ![TuC++ component diagram](component_diagram.png)
 
+### Non-Functional Requirments:
+
+- Performance - The application needs to return the expected output quickly to the user.
+    - For running and formatting code, for parsing JSONs - We used separate threads, which do not block the UI.
+    - For highlighting - Instead of parsing the whole document on every text change, we implemented a solution that highlights the visible blocks, while the rest are being dealt with, in the background, in multiple batches.
+- Extensibility - We want to be able to add new functionalities and improvements without having to making big changes to the whole codespace.
+    - We opted for taking a modular approach in code-writing by separating the scope of each class into smaller components, which can thereafter be replaced or improved upon.
+- Testability - The application should be easily testable to allow the seamless integration of new features, without experiencing unexpected bugs.
+    - For testing the core logic of the application, independentely of the GUI - Separation of the GUI and app logic: The Info Widget and the symbol parser can be tested on their own.
+    - For mocking event triggers - Use of signals, which get triggered when certain conditions are met.
+
 ## UML state diagram
 
 ![TuC++ state diagram](image-2.png)
+
+
 
 
 ## QA
