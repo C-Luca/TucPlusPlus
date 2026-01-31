@@ -36,7 +36,7 @@ In the development process of the application, we used:
 - mingw Compiler: We tried using several different infrastructures, but this one proved to be the most versatile for our uses.
 - Language Server Protocols: Used in app for retrieving completion and hover information through a series of requests and notifications. It's the fastest and the most reliable way to retrieve information regarding the structure of the C++ program.
 
-Compared to the intermediate deliverable, we managed to refine and complete the proposed tasks. 
+Compared to the intermediate deliverable, we managed to refine and complete the proposed tasks. We carried out with most ideas from the User Stories and enhanced them in the direction of fitting our users even better - from improving the design, in order to offer a cleaner editor and customizability, to adding new functionalities, like GitHub commands, folding, PDF-viewing, code-outline and templates. 
 
 ### The system diagram:
 
@@ -56,8 +56,8 @@ Compared to the intermediate deliverable, we managed to refine and complete the 
 
 ## QA
 
-For testing we planned to do 3 things:
-- unit tests for verifying the behaviour of small components ( to assure that the basic functionalities are not broken between versions - such as the SymbolTreeParser and Shortcut Manager tests ):
+For testing, we planned on doing 3 things:
+- Unit tests for verifying the behaviour of small components (to assure that the basic functionalities are not broken between versions - such as the SymbolTreeParser and Shortcut Manager tests):
   
 ```
   def test_line_column_parse():
@@ -89,7 +89,7 @@ For testing we planned to do 3 things:
     assert varInFunc["line"]+1 == 12
     assert varInFunc["column"]+1 == 7
 ```
-- Integration tests for verifying the behaviour between the different components of the application ( such as tests for the ai model or the editor class ):
+- Integration tests for verifying the behaviour between the different components of the application (such as tests for the AI model or the editor class):
 
 ```
   def test_selection_change(editor:Editor, qtbot):
@@ -106,7 +106,7 @@ For testing we planned to do 3 things:
       
       assert blocker.args[0] == len(testString)
 ```
-- Ui tests for testing the user interface itself ( hovering, completions ) such as the test for the editor:
+- UI tests for testing the user interface itself (hovering, completions) such as this test for the editor:
 
 ```
   def test_hover_call(editor:Editor, qtbot):
@@ -127,7 +127,8 @@ For testing we planned to do 3 things:
 
     assert editor.Lsp.send_request.called
 ```
-After a coverage report, we've managed to write tests for 65% of the application.
+After a coverage report, we've managed to write tests covering 65% of the application.
+
 ## Security Analysis
 
 Since our project is built to be mainly offline (as it is an app where most of the files reside locally), almost all vulnerabilities are mitigated. The only possible threat would be constituted by the interactions with the LSP server and the AI Chatbot, by introducing malicious commands. The first one is being dealt with through checking that the message recieved corresponds to a predeterminted structure.
